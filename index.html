@@ -37,7 +37,7 @@
         </div>
         <div>
           <h1 class="text-xl font-extrabold tracking-tight text-brand-900">Auditoría de No Conveyable y Tote</h1>
-          <p id="cloudSyncStatus" class="text-[11px] font-semibold text-slate-500">Conectando jornada compartida...</p>
+          <p id="cloudSyncStatus" class="text-[11px] font-semibold text-slate-500"></p>
         </div>
       </div>
 
@@ -85,15 +85,14 @@
         </div>
       </div>
 
-      <!-- SECCIÓN DE ENTRADA DE DATOS (JEFE DE ÁREA) -->
+      <!-- SECCIÓN DE ENTRADA DE DATOS -->
       <div id="uploadSectionCard" class="bg-white rounded-2xl shadow-sm border border-brand-100 p-6 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
           <div>
-            <h2 class="text-sm font-extrabold text-brand-900 uppercase tracking-wider">Carga de Jornada (Jefe de Área)</h2>
-            <p class="text-xs text-slate-500">Al publicar una jornada, el equipo ve los mismos datos desde la URL sin subir archivos.</p>
+            <h2 class="text-sm font-extrabold text-brand-900 uppercase tracking-wider">Carga de Jornada</h2>
           </div>
           <div id="adminLockBox" class="flex items-center gap-2">
-            <input type="password" id="adminPinInput" placeholder="PIN Jefe de Área" class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <input type="password" id="adminPinInput" placeholder="PIN" class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
             <button type="button" onclick="unlockAdmin()" class="bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
               Habilitar Carga
             </button>
@@ -401,7 +400,6 @@
             <h2 class="text-base font-extrabold text-brand-900 flex items-center gap-2">
               <i class="fa-solid fa-sliders text-brand-700"></i> Gestor Único de Prioridades
             </h2>
-            <p class="text-xs text-slate-500">Cambia la categoría de cualquier producto y sincroniza automáticamente con el equipo.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <input type="text" id="prioSearchInput" oninput="renderPriorityManager()"
@@ -515,7 +513,7 @@
 
     async function syncFromCloud(showToastMsg = false) {
       if (!CLOUD_SYNC_URL || CLOUD_SYNC_URL.startsWith("PEGA_AQUI")) {
-        setCloudStatus("Modo local en navegador (configure CLOUD_SYNC_URL para compartir con el equipo)");
+        setCloudStatus("Modo local");
         return;
       }
       setCloudStatus("Sincronizando con equipo...");
@@ -587,7 +585,7 @@
           setCloudStatus(`Sincronizado · ${fechaTxt || 'Activo'}`);
           if (showToastMsg) capToast('Datos sincronizados con el equipo.');
         } else {
-          setCloudStatus("Sin jornada activa aún. Suba UMP y TU para iniciar.");
+          setCloudStatus("Sin jornada activa");
         }
       } catch (err) {
         console.error(err);
@@ -847,7 +845,7 @@
     const dropZone = document.getElementById('dropZone');
     dropZone.addEventListener('click', () => {
       if (!isAdminUnlocked && allCleanRows.length > 0) {
-        alert('Ingrese el PIN de Jefe de Área para cargar o reemplazar una jornada.');
+        alert('Ingrese el PIN para cargar o reemplazar una jornada.');
         return;
       }
       document.getElementById('fileInput').click();
@@ -858,7 +856,7 @@
       e.preventDefault();
       dropZone.classList.remove('bg-brand-100/60');
       if (!isAdminUnlocked && allCleanRows.length > 0) {
-        alert('Ingrese el PIN de Jefe de Área para cargar o reemplazar una jornada.');
+        alert('Ingrese el PIN para cargar o reemplazar una jornada.');
         return;
       }
       if (e.dataTransfer.files.length) handleFiles(Array.from(e.dataTransfer.files));
@@ -1826,7 +1824,7 @@
 
     function clearAuditData() {
       if (auditedScans.length > 0 && !isAdminUnlocked) {
-        const pin = prompt('Ingrese el PIN de Jefe de Área para reiniciar los escaneos compartidos:');
+        const pin = prompt('Ingrese el PIN para reiniciar los escaneos compartidos:');
         if (pin !== ADMIN_PIN) {
           alert('PIN incorrecto.');
           return;
