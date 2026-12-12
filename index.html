@@ -1,0 +1,1992 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auditoría de No Conveyable y Tote</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      theme: { extend: { colors: {
+        brand: {
+          50: '#eef4ff', 100: '#dbe7fd', 200: '#b9cffb', 300: '#8fb1f6', 400: '#5f8def',
+          500: '#3a6fe0', 600: '#2757bf', 700: '#1d479f', 800: '#153a82', 900: '#0f2a5f', 950: '#091a3b'
+        },
+        dred: { 500: '#e11d2e', 600: '#c8102e', 700: '#a50d26' }
+      } } }
+    };
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-brand-50 min-h-screen text-slate-800 flex flex-col">
+
+  <!-- Header con Pestañas de Navegación Independientes -->
+  <header class="bg-white shadow-sm sticky top-0 z-40">
+    <div class="h-1.5 bg-gradient-to-r from-brand-900 via-brand-600 to-dred-600"></div>
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col sm:flex-row justify-between items-center gap-3">
+      <div class="flex items-center gap-3">
+        <div class="bg-brand-800 text-white w-11 h-11 rounded-2xl flex items-center justify-center shadow">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v9H3z"/><path d="M14 9h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold tracking-tight text-brand-900">Auditoría de No Conveyable y Tote</h1>
+          <p id="cloudSyncStatus" class="text-[11px] font-semibold text-slate-500">Conectando jornada compartida...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap justify-center">
+        <button type="button" onclick="syncFromCloud(true)" class="bg-brand-50 hover:bg-brand-100 text-brand-900 border border-brand-200 px-3.5 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-rotate"></i> Sincronizar
+        </button>
+        <nav class="flex bg-brand-50 p-1 gap-1 rounded-full border border-brand-100">
+          <button onclick="switchPage(1)" id="btnPage1" class="px-5 py-2 rounded-full text-xs font-bold transition flex items-center gap-2 bg-brand-800 text-white shadow cursor-pointer">
+            <i class="fa-solid fa-boxes-stacked"></i> 1. Auditor NC
+          </button>
+          <button onclick="switchPage(2)" id="btnPage2" class="px-5 py-2 rounded-full text-xs font-bold transition flex items-center gap-2 text-brand-800 hover:bg-white cursor-pointer">
+            <i class="fa-solid fa-barcode"></i> 2. Auditor de Tote
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================== -->
+  <!-- PÁGINA 1: AUDITOR NC (CONSOLIDADOR) -->
+  <!-- ========================================== -->
+  <div id="page1Container" class="flex-1 flex flex-col">
+    <main class="max-w-7xl mx-auto px-4 py-6 flex-1 w-full space-y-6">
+
+      <!-- Banner de Jornada Activa Compartida -->
+      <div id="serverFileBanner" class="hidden bg-brand-50 border border-brand-200 rounded-xl p-4 flex flex-col sm:flex-row justify-between items-center gap-3 text-sm text-brand-900">
+        <div class="flex items-center gap-3">
+          <i class="fa-solid fa-cloud-arrow-down text-brand-700 text-lg"></i>
+          <div>
+            <span class="font-bold" id="serverFileName">Jornada activa</span>
+            <span class="block text-xs text-brand-800" id="serverFileMeta"></span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="toggleUploadPanel()" class="bg-white hover:bg-brand-100 text-brand-900 border border-brand-200 text-xs font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-sliders"></i> Subir / PIN
+          </button>
+          <button type="button" onclick="exportCurrentExcel()" class="bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-download"></i> Exportar Excel
+          </button>
+        </div>
+      </div>
+
+      <!-- SECCIÓN DE ENTRADA DE DATOS (JEFE DE ÁREA) -->
+      <div id="uploadSectionCard" class="bg-white rounded-2xl shadow-sm border border-brand-100 p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+          <div>
+            <h2 class="text-sm font-extrabold text-brand-900 uppercase tracking-wider">Carga de Jornada (Jefe de Área)</h2>
+            <p class="text-xs text-slate-500">Al publicar una jornada, el equipo ve los mismos datos desde la URL sin subir archivos.</p>
+          </div>
+          <div id="adminLockBox" class="flex items-center gap-2">
+            <input type="password" id="adminPinInput" placeholder="PIN Jefe de Área" class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <button type="button" onclick="unlockAdmin()" class="bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+              Habilitar Carga
+            </button>
+          </div>
+          <div id="adminUnlockedBadge" class="hidden items-center gap-2 text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg">
+            <span><i class="fa-solid fa-lock-open mr-1"></i> Modo Carga Activo</span>
+            <button type="button" onclick="lockAdmin()" class="underline text-emerald-900 ml-1 cursor-pointer">Bloquear</button>
+          </div>
+        </div>
+
+        <div id="dropZone" class="border-2 border-dashed border-brand-300 hover:border-brand-500 bg-slate-50 hover:bg-brand-50/30 rounded-xl p-8 text-center cursor-pointer transition flex flex-col items-center justify-center min-h-[150px]">
+          <input type="file" id="fileInput" accept=".xlsx, .xls, .csv" multiple class="hidden" onchange="handleFileSelect(event)">
+          <div class="w-12 h-12 bg-brand-100 text-brand-700 rounded-full flex items-center justify-center text-xl mb-3">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+          </div>
+          <p class="text-base font-semibold text-slate-700">Arrastra aquí tus dos Excel (<b>UMP</b> y <b>TU</b>) o <span class="text-brand-700 underline">haz clic para buscarlos</span></p>
+        </div>
+        <div id="mergeStatus" class="hidden mt-2 space-y-2 text-sm"></div>
+      </div>
+
+      <!-- PANEL DE RESULTADOS Y METRICAS -->
+      <div id="resultsArea" class="hidden space-y-6">
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+          <!-- IZQUIERDA: UMP MANIPULADAS + RESUMEN CONSOLIDADO -->
+          <div class="lg:col-span-8 space-y-4 bg-brand-50 p-2">
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-brand-100 border-l-4 border-l-dred-600">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">UMP Manipuladas</p>
+                  <h3 id="statUMP" class="text-2xl font-bold tracking-tight text-brand-700 mt-1">0</h3>
+                </div>
+                <div class="w-12 h-12 bg-brand-50 text-brand-700 rounded-xl flex items-center justify-center text-xl">
+                  <i class="fa-solid fa-barcode"></i>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="bg-emerald-200/80 border border-emerald-300 rounded-xl p-4 flex items-center justify-between">
+                  <div>
+                    <p class="text-xs font-bold text-emerald-950 uppercase tracking-wider">UMP Prioritarias</p>
+                    <h4 id="statUMPPrior" class="text-2xl font-bold text-emerald-950 mt-1">0</h4>
+                  </div>
+                  <div class="w-10 h-10 bg-emerald-300 text-emerald-950 rounded-lg flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-star"></i>
+                  </div>
+                </div>
+                <div class="bg-red-50 border border-red-300 rounded-xl p-4 flex items-center justify-between">
+                  <div>
+                    <p class="text-xs font-bold text-red-700 uppercase tracking-wider">UMP Alto Valor</p>
+                    <h4 id="statUMPAlto" class="text-2xl font-bold text-red-700 mt-1">0</h4>
+                  </div>
+                  <div class="w-10 h-10 bg-red-200 text-red-900 rounded-lg flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                  </div>
+                </div>
+                <div class="bg-slate-200/70 border border-slate-300 rounded-xl p-4 flex items-center justify-between">
+                  <div>
+                    <p class="text-xs font-bold text-slate-900 uppercase tracking-wider">UMP Otros</p>
+                    <h4 id="statUMPOtros" class="text-2xl font-bold text-slate-900 mt-1">0</h4>
+                  </div>
+                  <div class="w-10 h-10 bg-slate-300 text-slate-900 rounded-lg flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-box"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-md border border-brand-200 overflow-hidden flex flex-col">
+              <div class="p-4 bg-brand-50 border-b border-brand-100 flex justify-between items-center flex-wrap gap-2">
+                <div class="flex items-center gap-3">
+                  <h2 class="font-bold text-brand-900 text-base flex items-center gap-2">
+                    <i class="fa-solid fa-calculator text-brand-800"></i> Resumen Consolidado Suma Total
+                  </h2>
+                  <button type="button" onclick="capturarResumenNC()" class="bg-dred-600 hover:bg-dred-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow active:scale-95 cursor-pointer">
+                    <i class="fa-solid fa-camera"></i> Copiar Captura TU
+                  </button>
+                </div>
+                <span id="badgeItems" class="bg-brand-200 text-brand-800 text-xs font-bold px-2.5 py-1 rounded-full">0 ítems</span>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                  <thead class="bg-brand-800 text-white uppercase text-xs tracking-wider font-bold">
+                    <tr>
+                      <th class="py-3 px-4 w-[42%]">DESC. PRODUCTO</th>
+                      <th class="py-3 px-4 text-center w-[24%]">CANTIDAD</th>
+                      <th class="py-3 px-4 text-center w-[16%]">FORMATO</th>
+                      <th class="py-3 px-4 text-center w-[18%]">CATEGORÍA</th>
+                    </tr>
+                  </thead>
+                  <tbody id="consolidatedTableBody" class="divide-y divide-slate-300 font-medium"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="hudSection" class="hidden bg-white rounded-2xl shadow-md border border-brand-200 overflow-hidden flex flex-col">
+              <div class="p-4 bg-brand-50 border-b border-brand-100 flex justify-between items-center">
+                <h2 class="font-bold text-brand-900 text-base flex items-center gap-2">
+                  <i class="fa-solid fa-layer-group text-brand-800"></i> HUD
+                </h2>
+                <span id="badgeHud" class="bg-brand-200 text-brand-800 text-xs font-bold px-2.5 py-1 rounded-full">0 HUD</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                  <thead class="bg-brand-800 text-white uppercase text-xs tracking-wider font-bold">
+                    <tr>
+                      <th class="py-3 px-4 w-[16%]">HUD</th>
+                      <th class="py-3 px-4 w-[44%]">DESC. PRODUCTO</th>
+                      <th class="py-3 px-4 text-center w-[22%]">CANTIDAD</th>
+                      <th class="py-3 px-4 text-center w-[18%]">TU</th>
+                    </tr>
+                  </thead>
+                  <tbody id="hudTableBody" class="divide-y divide-slate-300 font-medium"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- DERECHA: FILTRO + DESGLOSE -->
+          <div class="lg:col-span-4 space-y-4">
+            <div class="bg-gradient-to-br from-brand-900 to-brand-700 text-white rounded-2xl p-5 shadow-md border border-brand-800 flex flex-col justify-between relative">
+              <div class="flex items-center justify-between mb-1">
+                <p class="text-xs font-medium text-brand-200 uppercase tracking-wider">Filtrar TU Múltiple</p>
+                <div class="w-8 h-8 bg-white/10 text-white rounded-lg flex items-center justify-center text-sm">
+                  <i class="fa-solid fa-magnifying-glass"></i>
+                </div>
+              </div>
+              <div class="mt-2 relative">
+                <input type="text" id="routeSearchInput" placeholder="Escriba o busque TU..." autocomplete="off" oninput="onRouteInput(this.value)" onclick="handleRouteInputClick()" onkeydown="handleRouteKeydown(event)" class="w-full bg-brand-950/60 text-white placeholder-brand-300 text-sm font-bold rounded-xl px-3 py-2.5 border border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-300">
+                <div id="routeDropdownList" class="hidden absolute left-0 right-0 mt-1 bg-brand-800 border border-brand-600 rounded-xl shadow-xl max-h-48 overflow-y-auto z-50 divide-y divide-brand-700/50 p-2 space-y-1"></div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-brand-100 overflow-hidden flex flex-col">
+              <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                <div>
+                  <h2 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-sitemap text-brand-500"></i> Desglose por Etiqueta / UMP
+                  </h2>
+                </div>
+                <span id="badgeBultos" class="bg-slate-200 text-slate-700 text-xs font-semibold px-2.5 py-1 rounded-full">0 bultos</span>
+              </div>
+              <div id="desgloseContainer" class="p-4 max-h-[600px] overflow-y-auto space-y-4"></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </main>
+    <footer class="bg-brand-900 text-brand-200 text-xs py-4 text-center border-t border-brand-800 mt-auto">
+      Auditoría de No Conveyable y Tote &copy; 2026
+    </footer>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- PÁGINA 2: AUDITOR DE TOTE -->
+  <!-- ========================================== -->
+  <div id="page2Container" class="hidden flex-1 flex flex-col">
+    <main class="max-w-7xl mx-auto px-4 py-6 flex-1 w-full space-y-6">
+
+      <div class="bg-white rounded-2xl shadow-sm border border-brand-100 p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
+          <div>
+            <h2 class="font-bold text-slate-800 text-base flex items-center gap-2">
+              <i class="fa-solid fa-barcode text-brand-700"></i> Auditor de Totes
+            </h2>
+          </div>
+          <div id="auditFileStatus" class="text-xs font-semibold text-brand-800 bg-brand-50 px-4 py-2 rounded-xl border border-brand-200">
+            <i class="fa-solid fa-circle-check text-brand-700 mr-1"></i> 0
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="w-full sm:w-1/2 relative">
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Buscar TU a Auditar:</label>
+            <div class="relative">
+              <input type="text" id="auditRouteSearchInput" placeholder="Escriba TU y presione Enter..." autocomplete="off"
+                oninput="onAuditRouteInput(this.value)" onclick="handleAuditRouteInputClick()" onkeydown="handleAuditRouteKeydown(event)"
+                class="w-full bg-slate-50 text-slate-900 text-sm font-bold rounded-xl px-3 py-2.5 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <div id="auditRouteDropdownList" class="hidden absolute left-0 right-0 mt-1 bg-white border border-brand-100 rounded-xl shadow-xl max-h-48 overflow-y-auto z-50 divide-y divide-slate-100 p-1 space-y-0.5"></div>
+            </div>
+          </div>
+          <div class="w-full sm:w-1/2 flex items-end justify-end">
+            <div class="text-right">
+              <span class="text-xs text-slate-400 block">Total Totes en esta TU:</span>
+              <span id="auditExpectedCount" class="text-xl font-bold text-brand-700">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-brand-100 p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                <i class="fa-solid fa-barcode text-brand-700"></i> Escáner de Totes
+              </h2>
+              <span class="text-xs bg-brand-50 text-brand-800 px-3 py-1 rounded-full font-semibold">Activo</span>
+            </div>
+
+            <form onsubmit="handleAuditScannerSubmit(event)" class="space-y-3">
+              <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                  <i class="fa-solid fa-qrcode text-lg"></i>
+                </div>
+                <input type="text" id="auditScannerInput" placeholder="Escanee código de Tote..." autocomplete="off"
+                  class="w-full bg-slate-50 text-slate-900 text-base font-bold pl-12 pr-28 py-3.5 rounded-xl border-2 border-slate-300 focus:border-brand-700 focus:bg-white focus:outline-none shadow-sm transition">
+                <button type="submit" class="absolute right-2 top-2 bottom-2 bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold px-4 rounded-lg transition flex items-center gap-1.5 shadow cursor-pointer">
+                  <i class="fa-solid fa-check"></i> Registrar
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div id="auditScannerFeedback" class="hidden mt-4 p-3 rounded-xl bg-slate-100 border border-brand-100 text-xs font-semibold text-slate-600 flex items-center gap-2.5">
+            <i class="fa-solid fa-circle-info text-slate-400 text-base"></i>
+            <span id="auditScannerFeedbackText"></span>
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-br from-brand-900 to-brand-700 text-white rounded-2xl shadow-md border border-brand-800 p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <p class="text-xs font-medium text-brand-200 uppercase tracking-wider">Estado de TU</p>
+              <div class="w-8 h-8 bg-white/10 text-white rounded-lg flex items-center justify-center text-sm">
+                <i class="fa-solid fa-clipboard-check"></i>
+              </div>
+            </div>
+            <h3 id="auditRouteDisplay" class="text-base font-bold text-white tracking-tight truncate">Ninguna TU</h3>
+            <p class="text-xs text-brand-200 mt-1">Escaneadas: <span id="statAuditScanned" class="text-white font-bold">0</span></p>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-white/15 flex justify-between items-center text-xs">
+            <div>
+              <span class="text-emerald-400 font-bold block" id="statAuditValid">0 Válidas</span>
+              <span class="text-red-400 font-bold block" id="statAuditErrors">0 Errores/Ajeno</span>
+            </div>
+            <button type="button" onclick="clearAuditData()" class="bg-white/10 hover:bg-white/20 text-white font-semibold px-3 py-2 rounded-lg transition cursor-pointer">
+              Reiniciar Auditoría
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-brand-100 overflow-hidden flex flex-col">
+        <div class="p-4 bg-brand-50 border-b border-brand-100 flex justify-between items-center">
+          <div class="flex items-center gap-3">
+            <h3 class="font-bold text-brand-950 text-sm flex items-center gap-2">
+              <i class="fa-solid fa-sitemap text-brand-700"></i> Desglose de Pallets y Totes de la TU
+            </h3>
+          </div>
+          <span id="badgeRouteStatusCount" class="bg-brand-200 text-brand-900 text-xs font-bold px-2.5 py-1 rounded-full">0 / 0 revisadas</span>
+        </div>
+        <div id="routeStatusVisualList" class="p-4 max-h-[400px] overflow-y-auto space-y-4 text-xs">
+          <div class="text-center py-6 text-slate-400">Seleccione una TU para ver el desglose de sus Pallets y Totes</div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-brand-100 overflow-hidden flex flex-col">
+        <div class="p-4 bg-slate-50 border-b border-slate-100 flex justify-between items-center">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+              <i class="fa-solid fa-table text-brand-700"></i> Historial de Escaneos
+            </h3>
+          </div>
+          <span id="badgeAuditTableCount" class="bg-brand-100 text-brand-800 text-xs font-bold px-2.5 py-1 rounded-full">0 registros</span>
+        </div>
+
+        <div class="overflow-x-auto max-h-[450px] overflow-y-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-brand-900 text-white uppercase text-xs tracking-wider font-bold sticky top-0">
+              <tr>
+                <th class="py-3 px-4">TOTE ESCANEADO</th>
+                <th class="py-3 px-4">TU ASIGNADA</th>
+                <th class="py-3 px-4 text-center">ESTADO</th>
+                <th class="py-3 px-4 text-right">HORA</th>
+              </tr>
+            </thead>
+            <tbody id="auditTableBody" class="divide-y divide-slate-100 text-xs font-medium">
+              <tr>
+                <td colspan="4" class="text-center py-6 text-slate-400">Seleccione una TU para comenzar a escanear</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </main>
+    <footer class="bg-brand-900 text-brand-200 text-xs py-4 text-center border-t border-brand-800 mt-auto">
+      Auditoría de No Conveyable y Tote &copy; 2026
+    </footer>
+  </div>
+
+  <script>
+    // ==========================================
+    // CONFIGURACIÓN DE NUBE COMPARTIDA (GOOGLE APPS SCRIPT)
+    // ==========================================
+    const CLOUD_SYNC_URL = "https://script.google.com/macros/s/AKfycbxQTXgdujBLGFHlGheyOg65YbbgGOqnbr8W1MMnxK8Pqmy7UtUvABPF8E-5FcuXp5CwFA/exec";
+    const ADMIN_PIN = "2107";
+    let isAdminUnlocked = false;
+    let currentJornadaId = "";
+    let lastMetaInfo = { name: "", date: "" };
+
+    function setCloudStatus(text, isError = false) {
+      const el = document.getElementById('cloudSyncStatus');
+      if (!el) return;
+      el.className = `text-[11px] font-semibold ${isError ? 'text-red-600' : 'text-brand-700'}`;
+      el.textContent = text;
+    }
+
+    function unlockAdmin() {
+      const pin = (document.getElementById('adminPinInput')?.value || '').trim();
+      if (pin !== ADMIN_PIN) {
+        alert('PIN incorrecto.');
+        return;
+      }
+      isAdminUnlocked = true;
+      document.getElementById('adminLockBox').classList.add('hidden');
+      document.getElementById('adminUnlockedBadge').classList.remove('hidden');
+      document.getElementById('adminUnlockedBadge').classList.add('flex');
+      document.getElementById('uploadSectionCard').classList.remove('hidden');
+    }
+
+    function lockAdmin() {
+      isAdminUnlocked = false;
+      document.getElementById('adminPinInput').value = '';
+      document.getElementById('adminLockBox').classList.remove('hidden');
+      document.getElementById('adminUnlockedBadge').classList.add('hidden');
+      document.getElementById('adminUnlockedBadge').classList.remove('flex');
+      if (allCleanRows.length > 0) {
+        document.getElementById('uploadSectionCard').classList.add('hidden');
+      }
+    }
+
+    function toggleUploadPanel() {
+      const card = document.getElementById('uploadSectionCard');
+      card.classList.toggle('hidden');
+    }
+
+    function serializeTuPalletTotes() {
+      const out = {};
+      Object.keys(tuPalletTotesMap || {}).forEach(tu => {
+        out[tu] = {};
+        Object.keys(tuPalletTotesMap[tu] || {}).forEach(pal => {
+          out[tu][pal] = Array.from(tuPalletTotesMap[tu][pal] || []);
+        });
+      });
+      return out;
+    }
+
+    function hydrateTuPalletTotes(rawObj) {
+      const out = {};
+      Object.keys(rawObj || {}).forEach(tu => {
+        out[tu] = {};
+        Object.keys(rawObj[tu] || {}).forEach(pal => {
+          out[tu][pal] = new Set(Array.isArray(rawObj[tu][pal]) ? rawObj[tu][pal] : []);
+        });
+      });
+      return out;
+    }
+
+    async function postToCloud(payload) {
+      if (!CLOUD_SYNC_URL || CLOUD_SYNC_URL.startsWith("PEGA_AQUI")) return null;
+      const res = await fetch(CLOUD_SYNC_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
+    async function syncFromCloud(showToastMsg = false) {
+      if (!CLOUD_SYNC_URL || CLOUD_SYNC_URL.startsWith("PEGA_AQUI")) {
+        setCloudStatus("Modo local en navegador (configure CLOUD_SYNC_URL para compartir con el equipo)");
+        return;
+      }
+      setCloudStatus("Sincronizando con equipo...");
+      try {
+        const res = await fetch(`${CLOUD_SYNC_URL}?t=${Date.now()}`);
+        const data = await res.json();
+        if (!data || !data.ok) {
+          setCloudStatus("Error al sincronizar", true);
+          return;
+        }
+
+        if (data.categoriaManual && typeof data.categoriaManual === 'object') {
+          categoriaManual = data.categoriaManual;
+        }
+        if (data.formatoElegido && typeof data.formatoElegido === 'object') {
+          formatoElegido = data.formatoElegido;
+        }
+
+        if (data.jornada && Array.isArray(data.jornada.rows) && data.jornada.rows.length > 0) {
+          currentJornadaId = data.jornada.id || '';
+          allCleanRows = data.jornada.rows;
+          tuPalletTotesMap = hydrateTuPalletTotes(data.jornada.tuPalletTotes);
+
+          auditMasterData = [];
+          auditToteIndex = new Map();
+          Object.keys(tuPalletTotesMap).forEach(tu => {
+            Object.keys(tuPalletTotesMap[tu]).forEach(pal => {
+              tuPalletTotesMap[tu][pal].forEach(toteVal => {
+                const entrada = { tu, pallet: pal, tote: toteVal };
+                auditMasterData.push(entrada);
+                if (!auditToteIndex.has(toteVal)) auditToteIndex.set(toteVal, []);
+                auditToteIndex.get(toteVal).push(entrada);
+              });
+            });
+          });
+
+          auditedScans = Array.isArray(data.escaneos) ? data.escaneos : [];
+
+          availableRoutes = [...new Set(allCleanRows.map(r => r.ruta))].sort();
+          selectedRoutes = selectedRoutes.filter(r => availableRoutes.includes(r));
+          updateRouteInputDisplay();
+          filterByRoutes();
+
+          const statusEl = document.getElementById('auditFileStatus');
+          if (statusEl) {
+            statusEl.className = "text-xs font-semibold text-brand-800 bg-brand-50 px-4 py-2 rounded-xl border border-brand-200";
+            statusEl.innerHTML = `<i class="fa-solid fa-circle-check text-brand-700 mr-1"></i> ${Object.keys(tuPalletTotesMap).length}`;
+          }
+
+          if (currentAuditTU && tuPalletTotesMap[currentAuditTU]) {
+            onAuditRouteSelect(currentAuditTU);
+          } else {
+            updateAuditUI();
+            renderRouteStatusVisual();
+          }
+
+          const labelName = [data.jornada.umpName, data.jornada.tuName].filter(Boolean).join(' + ') || 'Jornada cargada';
+          const fechaTxt = data.jornada.updatedAt ? new Date(data.jornada.updatedAt).toLocaleString() : '';
+          lastMetaInfo = { name: labelName, date: fechaTxt };
+          updateServerBanner(labelName, fechaTxt);
+
+          if (!isAdminUnlocked) {
+            document.getElementById('uploadSectionCard').classList.add('hidden');
+          }
+
+          setCloudStatus(`Sincronizado · ${fechaTxt || 'Activo'}`);
+          if (showToastMsg) capToast('Datos sincronizados con el equipo.');
+        } else {
+          setCloudStatus("Sin jornada activa aún. Suba UMP y TU para iniciar.");
+        }
+      } catch (err) {
+        console.error(err);
+        setCloudStatus("Sin conexión a la hoja compartida", true);
+      }
+    }
+
+    // --- GESTIÓN DE NAVEGACIÓN DE PÁGINAS ---
+    function switchPage(pageNum) {
+      const btn1 = document.getElementById('btnPage1');
+      const btn2 = document.getElementById('btnPage2');
+      const p1 = document.getElementById('page1Container');
+      const p2 = document.getElementById('page2Container');
+
+      if (pageNum === 1) {
+        btn1.className = "px-5 py-2 rounded-full text-xs font-bold transition flex items-center gap-2 bg-brand-800 text-white shadow cursor-pointer";
+        btn2.className = "px-5 py-2 rounded-full text-xs font-bold transition flex items-center gap-2 text-brand-800 hover:bg-white cursor-pointer";
+        p1.classList.remove('hidden');
+        p2.classList.add('hidden');
+      } else {
+        btn2.className = "px-5 py-2 rounded-full text-xs font-bold transition flex items-center gap-2 bg-brand-800 text-white shadow cursor-pointer";
+        btn1.className = "px-5 py-2 rounded-full text-xs font-bold transition flex items-center gap-2 text-brand-800 hover:bg-white cursor-pointer";
+        p2.classList.remove('hidden');
+        p1.classList.add('hidden');
+        document.getElementById('auditScannerInput').focus();
+      }
+    }
+
+    // ==========================================
+    // DATOS GLOBALES COMPARTIDOS
+    // ==========================================
+    let allCleanRows = [];
+    let availableRoutes = [];
+    let selectedRoutes = [];
+
+    let auditMasterData = [];
+    let tuPalletTotesMap = {};
+    let currentAuditTU = "";
+    let auditedScans = [];
+    let auditToteIndex = new Map();
+
+    let formatoElegido = {};
+    let categoriaManual = {};
+    let hudFormatoPorProducto = {};
+    let consolidadoActual = [];
+    let lastRowsDashboard = [];
+    let lastResumenNC = null;
+
+    const PRIORITARIOS = [
+      "HIGI.NOBLE D/H 20 MT 10 X 4 R",
+      "HIGI.ELITE DOB/HOJA 50MT    8 X 4 R",
+      "TOALLA NOVA CLASICA 12 M 24 X 1 R",
+      "TOALLA NOVA ULTRA MEGAROLLO 26MT 16 X 1R",
+      "HIGI.CONFORT DOB/HOJA 22MT 12 X 4 R",
+      "SCOTT RINDEMAX DH 21 MTS    12 X 4 R",
+      "CACHUPIN ADULTO CARNE ARROZ X9KG",
+      "MASTER DOG ADULTO CARNE  X18KG",
+      "MASTER CAT ADULTO SALMON  X20KG",
+      "MASTER DOG CACHORRO RAZA M  X18KG",
+      "CACHUPIN ADULTO CARNE  X25KG"
+    ];
+
+    const PRODUCTOS_ROJOS = [
+      "WHISKY OLE SMOKY CHARRED 51,5º X750ML",
+      "WHISKY OLE SMOKY HONEY CHARRED 41,5 X750",
+      "LINTERNA ENERGIZER HIBRIDA 500 LM X 1UN",
+      "WHISKY OLE SMOKY SALTY CARAMEL 30º X750M",
+      "WHISKY OLE SMOKY S.WATERMELON 30º X750ML",
+      "LINTERNA ENERGIZER MANOS LIBRES 60 X 1UN",
+      "WHISKY TOMATIN SINGLE LEGACY 43º X700ML",
+      "WHISKY OLE SMOKY BLENDED 40° X750ML",
+      "WHISKY OLE SMOKY MANGO HABAN 41,5 X750ML",
+      "WHISKY J.WALKER BLUE LABEL 40°  X 750 ML",
+      "WHISKY J.WALKER GOLD RESERVE 40° X 750 ML",
+      "LINTERNA ENERGIZER MANOS LIBRES 400 X1UN",
+      "CAFE MARLEY SACHET WAKE UP LIVE 50X1,8GR",
+      "LICOR DE SAUCO MOMENTUM 20° X 750 CC",
+      "CHOCOLATE SAHNE NUSS BARRA X 160 GRS",
+      "PEGAMENTO LA GOTITA 6UN X 2ML",
+      "ESP.CABALLO LOCO BLANC NOIR 12,5º X750ML",
+      "WHISKY CHIVAS REGAL 12 AÑOS 40°  X 1 LT",
+      "CAFE MARLEY LIO STIR IT UP  X100G",
+      "CAFE MOLIDO JUAN VALDEZ VOLCAN X250 GRS",
+      "CAFE LIO JUAN VALDEZ VANICANELA X95GRS",
+      "CAFE MARLEY CAPP/VAINILLA 8UNX20G (160G)",
+      "CAFE MARLEY LIO POSITIVE VIBRATION X100G",
+      "CAFE JUAN VALDEZ MOCACCINO 6X108GR",
+      "CAFE MARLEY CAPSULA N BUFFALO SOLD X10U",
+      "CAFE MARLEY CAPSULA N ONE LOVE X10U",
+      "CAFE MARLEY CAPSULA DG CHAI LATTE X10U",
+      "CAFE MARLEY CAPSULA DG CAPPUCCINO X10U",
+      "CAFE MARLEY CAPSULA DG CAPPU/VAINIL X10U",
+      "WHISKY JACK DANIELS APPLE 35°  X350CC",
+      "WHISKY JACK DANIELS HONEY 35°  X 200 CC",
+      "CAFE LIO JUAN VALDEZ CLASICO X95 GRS",
+      "CHICLE ORBIT ARANDANO   15 X 10 UN",
+      "CAFE LIO JUAN VALDEZ DULCE LECHE X95GRS",
+      "CAFE LIO JUAN VALDEZ CHOCOLATE X95GRS",
+      "LINTERNA ENERGIZER HARD FAROL 1000LM X1U",
+      "BEBIDA SPARTAN COLAGENO MAQUI 6X310 ML",
+      "WHISKY JACK DANIELS OLD N7 40°  X350CC",
+      "CAFE MARLEY CAPSULA DG CARAMEL X10U",
+      "WHISKY JACK DANIELS HONEY 35°  X350CC",
+      "JUAN VALDEZ CAPUCCINO AVELLANA 6X108GR",
+      "CAFE MARLEY GRANO MOLIDO BUFFALO X227G",
+      "CAFE MARLEY GRANO MOLIDO ONE LOVE X227G",
+      "WHISKY JACK DANIELS  40°  X 200 CC",
+      "JUAN VALDEZ CAPUCCINO VAINILLA 6X108GR"
+    ];
+
+    function normalizeStr(str) {
+      if (!str) return '';
+      return String(str).toLowerCase().replace(/\s+/g, ' ').trim();
+    }
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    const SET_PRIORITARIOS = new Set(PRIORITARIOS.map(normalizeStr));
+    const SET_ROJOS = new Set(PRODUCTOS_ROJOS.map(normalizeStr));
+
+    function kindDe(norm) {
+      if (categoriaManual[norm]) return categoriaManual[norm];
+      return SET_ROJOS.has(norm) ? 'red' : (SET_PRIORITARIOS.has(norm) ? 'prior' : 'other');
+    }
+
+    function cambiarCategoriaManual(idx, nuevaCat) {
+      const it = consolidadoActual[idx];
+      if (!it) return;
+      categoriaManual[it.key] = nuevaCat;
+      renderDashboard(lastRowsDashboard, true);
+      postToCloud({ action: 'save_ajustes', categoriaManual }).catch(() => {});
+    }
+
+    document.addEventListener('click', (e) => {
+      const searchBox = document.getElementById('routeSearchInput');
+      const dropdown = document.getElementById('routeDropdownList');
+      if (searchBox && dropdown && !searchBox.contains(e.target) && !dropdown.contains(e.target)) {
+        dropdown.classList.add('hidden');
+      }
+
+      const auditSearchBox = document.getElementById('auditRouteSearchInput');
+      const auditDropdown = document.getElementById('auditRouteDropdownList');
+      if (auditSearchBox && auditDropdown && !auditSearchBox.contains(e.target) && !auditDropdown.contains(e.target)) {
+        auditDropdown.classList.add('hidden');
+      }
+    });
+
+    const dropZone = document.getElementById('dropZone');
+    dropZone.addEventListener('click', () => {
+      if (!isAdminUnlocked && allCleanRows.length > 0) {
+        alert('Ingrese el PIN de Jefe de Área para cargar o reemplazar una jornada.');
+        return;
+      }
+      document.getElementById('fileInput').click();
+    });
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('bg-brand-100/60'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('bg-brand-100/60'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('bg-brand-100/60');
+      if (!isAdminUnlocked && allCleanRows.length > 0) {
+        alert('Ingrese el PIN de Jefe de Área para cargar o reemplazar una jornada.');
+        return;
+      }
+      if (e.dataTransfer.files.length) handleFiles(Array.from(e.dataTransfer.files));
+    });
+
+    // ==========================================
+    // CARGA DE DOS ARCHIVOS (UMP + TU) Y CRUCE
+    // ==========================================
+    let pendingUMP = null;
+    let pendingTU = null;
+
+    function normHeaderRow(row) { return (row || []).map(c => String(c ?? '').toLowerCase().trim()); }
+    function findHeaderRow(matrix, pred) {
+      for (let i = 0; i < Math.min(10, matrix.length); i++) {
+        if (pred(normHeaderRow(matrix[i]))) return i;
+      }
+      return -1;
+    }
+    const isUmpHeader = r => r.some(c => c.includes('descripci')) && r.some(c => c === 'ctd.' || c === 'ctd' || c.includes('cantidad'));
+    const isTuHeader = r => r.some(c => c.includes('documento')) && r.some(c => c.includes('transporte'));
+    function tuColIndex(hr) { return hr.findIndex(c => c === 'tu' || c.includes('ruta') || c.includes('transporte')); }
+
+    function classifyMatrix(m) {
+      if (findHeaderRow(m, isUmpHeader) !== -1) return 'ump';
+      if (findHeaderRow(m, isTuHeader) !== -1) return 'tu';
+      return null;
+    }
+    function umpTieneTU(m) {
+      const h = findHeaderRow(m, isUmpHeader);
+      if (h === -1) return false;
+      const c = tuColIndex(normHeaderRow(m[h]));
+      if (c < 0) return false;
+      for (let i = h + 1; i < Math.min(m.length, h + 200); i++) {
+        const v = m[i] ? m[i][c] : undefined;
+        if (v !== undefined && v !== null && String(v).trim() !== '') return true;
+      }
+      return false;
+    }
+
+    function mergeUMPyTU(umpM, tuM) {
+      const hu = findHeaderRow(umpM, isUmpHeader);
+      const ht = findHeaderRow(tuM, isTuHeader);
+      if (hu === -1) throw new Error('No se reconoció el encabezado del archivo UMP.');
+      if (ht === -1) throw new Error('No se reconoció el encabezado del archivo TU (necesita "Documento" y "Unidad de transporte").');
+
+      const hrU = normHeaderRow(umpM[hu]);
+      const hrT = normHeaderRow(tuM[ht]);
+      const docU = hrU.findIndex(c => c.includes('documento'));
+      const docT = hrT.findIndex(c => c.includes('documento'));
+      const trT = hrT.findIndex(c => c.includes('transporte'));
+      if (docU < 0) throw new Error('El archivo UMP no tiene la columna "Documento".');
+
+      const mapa = new Map();
+      for (let i = ht + 1; i < tuM.length; i++) {
+        const r = tuM[i];
+        if (!r) continue;
+        const k = String(r[docT] ?? '').trim();
+        const v = r[trT];
+        if (k !== '' && v !== undefined && v !== null && String(v).trim() !== '') mapa.set(k, v);
+      }
+
+      let ancho = 0;
+      umpM.forEach(r => { if (r && r.length > ancho) ancho = r.length; });
+      ancho = Math.max(ancho, hrU.length);
+      let tuCol = tuColIndex(hrU);
+      const agregada = tuCol < 0;
+      if (agregada) tuCol = ancho++;
+
+      const salida = [];
+      let total = 0, cruzadas = 0;
+      const sinTU = new Set();
+      umpM.forEach((row, i) => {
+        const fila = Array.from({ length: ancho }, (_, k) => (row && row[k] !== undefined && row[k] !== null) ? row[k] : '');
+        if (i === hu) {
+          if (agregada) fila[tuCol] = 'TU';
+        } else if (i > hu) {
+          if (fila.every(c => String(c).trim() === '')) return;
+          total++;
+          const key = String(fila[docU] ?? '').trim();
+          if (mapa.has(key)) { fila[tuCol] = mapa.get(key); cruzadas++; }
+          else { fila[tuCol] = ''; sinTU.add(key || '(vacío)'); }
+        }
+        salida.push(fila);
+      });
+      return { matrix: salida, total, cruzadas, sinTU: total - cruzadas, docsSinTU: [...sinTU] };
+    }
+
+    function renderMergeStatus(items) {
+      const box = document.getElementById('mergeStatus');
+      if (!items || items.length === 0) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+      box.classList.remove('hidden');
+      box.innerHTML = items.map(it => {
+        const cls = it.tipo === 'ok' ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
+                  : it.tipo === 'warn' ? 'bg-amber-50 text-amber-900 border-amber-200'
+                  : it.tipo === 'err' ? 'bg-red-50 text-red-900 border-red-200'
+                  : 'bg-slate-50 text-slate-700 border-slate-200';
+        const ico = it.tipo === 'ok' ? 'fa-circle-check text-emerald-600' : it.tipo === 'warn' ? 'fa-triangle-exclamation text-amber-600'
+                  : it.tipo === 'err' ? 'fa-circle-xmark text-red-600' : 'fa-clock text-slate-400';
+        return `<div class="flex items-start gap-2 border rounded-lg px-3 py-2 ${cls}"><i class="fa-solid ${ico} mt-0.5"></i><span>${it.texto}</span></div>`;
+      }).join('');
+    }
+
+    function handleFileSelect(e) {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (files.length) handleFiles(files);
+    }
+
+    async function handleFiles(files) {
+      const avisos = [];
+      for (const f of files) {
+        try {
+          const wb = XLSX.read(new Uint8Array(await f.arrayBuffer()), { type: 'array' });
+          const matrix = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+          const tipo = classifyMatrix(matrix);
+          if (tipo === 'ump') pendingUMP = { name: f.name, matrix, file: f };
+          else if (tipo === 'tu') pendingTU = { name: f.name, matrix };
+          else avisos.push({ tipo: 'err', texto: `No reconozco el archivo <b>${esc(f.name)}</b>. Debe ser el UMP (con Descripción y Ctd.) o el TU (con Documento y Unidad de transporte).` });
+        } catch (err) {
+          avisos.push({ tipo: 'err', texto: `No se pudo leer <b>${esc(f.name)}</b>.` });
+        }
+      }
+      await evaluarPendientes(avisos);
+    }
+
+    async function evaluarPendientes(avisos) {
+      const estado = [...(avisos || [])];
+
+      if (pendingUMP && pendingTU) {
+        try {
+          const r = mergeUMPyTU(pendingUMP.matrix, pendingTU.matrix);
+          const ws = XLSX.utils.aoa_to_sheet(r.matrix);
+          const wbOut = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wbOut, ws, 'Data');
+          const bytes = XLSX.write(wbOut, { bookType: 'xlsx', type: 'array' });
+          const archivo = new File([bytes], 'UMP_con_TU.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+
+          estado.push({ tipo: 'ok', texto: `UMP: <b>${esc(pendingUMP.name)}</b> · TU: <b>${esc(pendingTU.name)}</b>. Cruce listo: <b>${r.cruzadas}</b> de ${r.total} filas con TU.` });
+          if (r.sinTU > 0) {
+            const lista = r.docsSinTU.slice(0, 8).join(', ') + (r.docsSinTU.length > 8 ? '…' : '');
+            estado.push({ tipo: 'warn', texto: `<b>${r.sinTU}</b> filas no se encontraron en el archivo TU y quedan como "Sin TU". Documentos: ${esc(lista)}` });
+          }
+          renderMergeStatus(estado);
+          await publishAndProcessBuffer(archivo.arrayBuffer(), pendingUMP.name, pendingTU.name);
+          pendingUMP = null;
+          pendingTU = null;
+          return;
+        } catch (err) {
+          estado.push({ tipo: 'err', texto: esc(err.message) });
+        }
+      } else if (pendingUMP && umpTieneTU(pendingUMP.matrix)) {
+        estado.push({ tipo: 'ok', texto: `UMP: <b>${esc(pendingUMP.name)}</b> (ya trae la columna TU). Si subes también el archivo TU, se volverá a cruzar.` });
+        renderMergeStatus(estado);
+        await publishAndProcessBuffer(pendingUMP.file.arrayBuffer(), pendingUMP.name, '');
+        pendingUMP = null;
+        return;
+      } else if (pendingUMP) {
+        estado.push({ tipo: 'ok', texto: `UMP: <b>${esc(pendingUMP.name)}</b> cargado.` });
+        estado.push({ tipo: 'wait', texto: 'Falta el archivo <b>TU</b> (Documento → Unidad de transporte).' });
+      } else if (pendingTU) {
+        estado.push({ tipo: 'ok', texto: `TU: <b>${esc(pendingTU.name)}</b> cargado.` });
+        estado.push({ tipo: 'wait', texto: 'Falta el archivo <b>UMP</b>.' });
+      }
+      renderMergeStatus(estado);
+    }
+
+    function updateServerBanner(name, date) {
+      document.getElementById('serverFileBanner').classList.remove('hidden');
+      document.getElementById('serverFileName').textContent = `Jornada activa: ${name}`;
+      document.getElementById('serverFileMeta').textContent = date ? `Última publicación: ${date}` : '';
+    }
+
+    function exportCurrentExcel() {
+      if (!allCleanRows.length) return alert('No hay datos cargados para exportar.');
+      const aoa = [
+        ['UMP', 'Descripción', 'Ctd.', 'Formato', 'TU'],
+        ...allCleanRows.map(r => [r.ump, r.desc, r.ctd, r.formato, r.ruta])
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Jornada_NC');
+      XLSX.writeFile(wb, 'jornada_auditor_nc.xlsx');
+    }
+
+    async function publishAndProcessBuffer(bufferPromise, umpName, tuName) {
+      try {
+        const buffer = await bufferPromise;
+        const workbook = XLSX.read(new Uint8Array(buffer), { type: 'array' });
+        const jsonData = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1 });
+        processMatrix(jsonData);
+        processAuditData(jsonData);
+
+        auditedScans = [];
+        updateAuditUI();
+        renderRouteStatusVisual();
+
+        currentJornadaId = 'J-' + Date.now();
+        const nowTxt = new Date().toLocaleString();
+        const labelName = [umpName, tuName].filter(Boolean).join(' + ') || 'Jornada cargada';
+        lastMetaInfo = { name: labelName, date: nowTxt };
+        updateServerBanner(labelName, nowTxt);
+
+        if (CLOUD_SYNC_URL && !CLOUD_SYNC_URL.startsWith("PEGA_AQUI")) {
+          setCloudStatus("Publicando jornada para el equipo...");
+          const resp = await postToCloud({
+            action: 'save_jornada',
+            jornadaId: currentJornadaId,
+            umpName,
+            tuName,
+            rows: allCleanRows,
+            tuPalletTotes: serializeTuPalletTotes()
+          });
+          if (resp && resp.ok) {
+            setCloudStatus(`Jornada publicada · ${nowTxt}`);
+            capToast('Jornada publicada para todo el equipo.');
+          } else {
+            setCloudStatus("Error al publicar en nube", true);
+          }
+        }
+      } catch (err) {
+        console.error(err);
+        alert('No se pudo leer o publicar el archivo Excel.');
+      }
+    }
+
+    // ==========================================
+    // PROCESAMIENTO PÁGINA 1
+    // ==========================================
+    function processMatrix(matrix) {
+      if (!matrix || matrix.length < 2) return alert("No se encontraron datos válidos en el archivo.");
+
+      let headerIdx = -1;
+      let colIdx = { ump: -1, desc: -1, ctd: -1, formato: -1, ruta: -1 };
+
+      for (let i = 0; i < Math.min(10, matrix.length); i++) {
+        const row = matrix[i].map(c => String(c).toLowerCase().trim());
+        for (let j = 0; j < row.length; j++) {
+          const val = row[j];
+          if (val.includes('manipulación') || val.includes('ump') || val === 'unidad manipulación') colIdx.ump = j;
+          if (val.includes('descripción') || val.includes('descripcion') || val === 'descripción producto') colIdx.desc = j;
+          if (val === 'ctd.' || val === 'ctd' || val.includes('cantidad')) colIdx.ctd = j;
+          if (val.includes('medida base') || val === 'unidad medida base' || val === 'formato') colIdx.formato = j;
+          if (val === 'tu' || val.includes('transporte') || val.includes('ruta')) colIdx.ruta = j;
+        }
+        if (colIdx.desc !== -1 && colIdx.ctd !== -1) {
+          headerIdx = i;
+          break;
+        }
+      }
+
+      if (headerIdx === -1) {
+        headerIdx = 0;
+        if (colIdx.ump === -1) colIdx.ump = 0;
+        if (colIdx.desc === -1) colIdx.desc = 3;
+        if (colIdx.ctd === -1) colIdx.ctd = 4;
+        if (colIdx.formato === -1) colIdx.formato = 5;
+        if (colIdx.ruta === -1) colIdx.ruta = 7;
+      }
+
+      allCleanRows = [];
+
+      for (let i = headerIdx + 1; i < matrix.length; i++) {
+        const row = matrix[i];
+        if (!row || row.length === 0) continue;
+
+        const rawUMP = row[colIdx.ump] ? String(row[colIdx.ump]).trim() : '';
+        const rawDesc = row[colIdx.desc] ? String(row[colIdx.desc]).trim() : '';
+        const rawCtd = row[colIdx.ctd] ? parseFloat(String(row[colIdx.ctd]).replace(',', '.')) : 0;
+        const rawFormato = row[colIdx.formato] ? String(row[colIdx.formato]).trim() : '';
+        const rawRuta = colIdx.ruta !== -1 && row[colIdx.ruta] ? String(row[colIdx.ruta]).trim() : 'Sin TU';
+
+        if (!(rawUMP.startsWith('3') || esHUD(rawUMP))) continue;
+
+        let descVal = rawDesc;
+        if (/^\d+$/.test(descVal)) {
+          const textCell = row.find(cell => typeof cell === 'string' && /[a-zA-Z]/.test(cell) && !cell.startsWith('3000'));
+          if (textCell) descVal = textCell.trim();
+        }
+
+        let formatoVal = rawFormato;
+        if (formatoVal.startsWith('3000') || /^\d{8,}$/.test(formatoVal)) {
+          formatoVal = 'UN';
+        }
+
+        if (descVal && !isNaN(rawCtd) && rawCtd > 0) {
+          allCleanRows.push({
+            ump: rawUMP,
+            desc: descVal,
+            ctd: rawCtd,
+            formato: formatoVal || 'UN',
+            ruta: rawRuta || 'Sin TU'
+          });
+        }
+      }
+
+      availableRoutes = [...new Set(allCleanRows.map(r => r.ruta))].sort();
+      selectedRoutes = [];
+      updateRouteInputDisplay();
+      filterByRoutes();
+    }
+
+    // ==========================================
+    // PROCESAMIENTO PÁGINA 2
+    // ==========================================
+    function processAuditData(jsonData) {
+      let headerIdx = -1;
+      let colIdx = { ruta: -1, ump: -1 };
+
+      for (let i = 0; i < Math.min(10, jsonData.length); i++) {
+        const row = jsonData[i].map(c => String(c).toLowerCase().trim());
+        for (let j = 0; j < row.length; j++) {
+          const val = row[j];
+          if (val === 'tu' || val.includes('transporte') || val.includes('ruta')) colIdx.ruta = j;
+          if (val.includes('manipulación') || val.includes('ump') || val === 'unidad manipulación') colIdx.ump = j;
+        }
+        if (colIdx.ruta !== -1) {
+          headerIdx = i;
+          break;
+        }
+      }
+
+      if (headerIdx === -1) headerIdx = 0;
+      if (colIdx.ruta === -1) colIdx.ruta = 7;
+      if (colIdx.ump === -1) colIdx.ump = 0;
+
+      auditMasterData = [];
+      auditToteIndex = new Map();
+      tuPalletTotesMap = {};
+
+      let currentTU = '';
+      let currentGroup = 'A_PISO';
+
+      for (let i = headerIdx + 1; i < jsonData.length; i++) {
+        const row = jsonData[i];
+        if (!row || row.length === 0) continue;
+
+        const rawTU = colIdx.ruta !== -1 && row[colIdx.ruta] ? String(row[colIdx.ruta]).trim() : '';
+        if (rawTU) currentTU = rawTU;
+
+        let rowUMP = row[colIdx.ump] ? String(row[colIdx.ump]).trim() : '';
+        let rowTote = '';
+        let rowPallet = '';
+        let hasAPiso = false;
+
+        row.forEach((cell, cellIdx) => {
+          if (cell !== undefined && cell !== null) {
+            const val = String(cell).trim();
+            const lowerVal = val.toLowerCase();
+            if (colIdx.ruta !== -1 && cellIdx === colIdx.ruta) return;
+            if (val.startsWith('100') && val.length >= 8 && !rowTote && val !== currentTU && val !== rawTU) {
+              rowTote = val;
+            }
+            if (val.startsWith('12') && val.length > 5 && !rowPallet) {
+              rowPallet = val;
+            }
+            if (lowerVal.includes('a_piso') || lowerVal.includes('a piso')) {
+              hasAPiso = true;
+            }
+          }
+        });
+
+        const tuToUse = currentTU || 'Sin TU';
+        if (rowPallet) currentGroup = rowPallet;
+        else if (hasAPiso && !rowTote) currentGroup = 'A_PISO';
+
+        const isUMPValidTote = rowUMP.startsWith('100') && rowUMP !== currentTU && rowUMP !== rawTU && (colIdx.ump === -1 || colIdx.ump !== colIdx.ruta);
+
+        if (rowTote || isUMPValidTote) {
+          const toteVal = rowTote || rowUMP;
+          let palletVal = rowPallet ? rowPallet : currentGroup;
+          if (hasAPiso && !rowPallet && currentGroup === 'A_PISO') palletVal = 'A_PISO';
+
+          if (!tuPalletTotesMap[tuToUse]) tuPalletTotesMap[tuToUse] = {};
+          if (!tuPalletTotesMap[tuToUse][palletVal]) tuPalletTotesMap[tuToUse][palletVal] = new Set();
+          tuPalletTotesMap[tuToUse][palletVal].add(toteVal);
+
+          const entrada = { tu: tuToUse, pallet: palletVal, tote: toteVal };
+          auditMasterData.push(entrada);
+          if (!auditToteIndex.has(toteVal)) auditToteIndex.set(toteVal, []);
+          auditToteIndex.get(toteVal).push(entrada);
+        }
+      }
+
+      const auditInput = document.getElementById('auditRouteSearchInput');
+      if (auditInput) {
+        auditInput.value = '';
+        auditInput.placeholder = "Escriba TU y presione Enter...";
+      }
+
+      const statusEl = document.getElementById('auditFileStatus');
+      if (statusEl) {
+        statusEl.className = "text-xs font-semibold text-brand-800 bg-brand-50 px-4 py-2 rounded-xl border border-brand-200";
+        statusEl.innerHTML = `<i class="fa-solid fa-circle-check text-brand-700 mr-1"></i> ${Object.keys(tuPalletTotesMap).length}`;
+      }
+    }
+
+    function toggleRouteDropdown(show) {
+      const dropdown = document.getElementById('routeDropdownList');
+      if (show) {
+        renderRouteOptions(availableRoutes);
+        dropdown.classList.remove('hidden');
+      } else {
+        dropdown.classList.add('hidden');
+      }
+    }
+
+    function handleRouteInputClick() {
+      document.getElementById('routeSearchInput').value = "";
+      toggleRouteDropdown(true);
+    }
+
+    function renderRouteOptions(routesToRender) {
+      const dropdown = document.getElementById('routeDropdownList');
+      dropdown.innerHTML = '';
+      const fragment = document.createDocumentFragment();
+
+      const actionsDiv = document.createElement('div');
+      actionsDiv.className = "flex justify-between items-center px-2 py-1.5 border-b border-brand-600 text-[11px] font-bold text-white";
+      actionsDiv.innerHTML = `
+        <span class="cursor-pointer hover:underline" onclick="selectAllRoutes(true)">Seleccionar Todos</span>
+        <span class="cursor-pointer hover:underline text-brand-200" onclick="selectAllRoutes(false)">Limpiar</span>
+      `;
+      fragment.appendChild(actionsDiv);
+
+      if (routesToRender.length === 0) {
+        const noneDiv = document.createElement('div');
+        noneDiv.className = "px-3 py-2 text-xs text-brand-200 text-center";
+        noneDiv.textContent = "No se encontraron TU";
+        fragment.appendChild(noneDiv);
+      } else {
+        routesToRender.forEach(route => {
+          const isSelected = selectedRoutes.includes(route);
+          const label = document.createElement('label');
+          label.className = "flex items-center gap-2 px-2 py-1.5 text-xs text-white hover:bg-brand-700 rounded cursor-pointer transition";
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.value = route;
+          cb.checked = isSelected;
+          cb.className = "w-4 h-4 text-dred-600 rounded border-brand-500 focus:ring-brand-300 cursor-pointer";
+          cb.addEventListener('change', () => onRouteCheckboxChange(route, cb.checked));
+          const span = document.createElement('span');
+          span.className = "truncate";
+          span.textContent = `TU: ${route}`;
+          label.append(cb, span);
+          fragment.appendChild(label);
+        });
+      }
+      dropdown.appendChild(fragment);
+    }
+
+    function onRouteInput(val) {
+      toggleRouteDropdown(true);
+      const query = val.toLowerCase().trim();
+      renderRouteOptions(availableRoutes.filter(r => r.toLowerCase().includes(query)));
+    }
+
+    function handleRouteKeydown(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const val = e.target.value.trim();
+        if (!val) return;
+        const exactMatch = availableRoutes.find(r => r.toLowerCase() === val.toLowerCase());
+        if (exactMatch) {
+          selectedRoutes = [exactMatch];
+        } else {
+          const partialMatches = availableRoutes.filter(r => r.toLowerCase().includes(val.toLowerCase()));
+          if (partialMatches.length > 0) selectedRoutes = partialMatches;
+        }
+        updateRouteInputDisplay();
+        renderRouteOptions(availableRoutes);
+        filterByRoutes();
+        toggleRouteDropdown(false);
+      }
+    }
+
+    function onRouteCheckboxChange(route, isChecked) {
+      if (isChecked) {
+        if (!selectedRoutes.includes(route)) selectedRoutes.push(route);
+      } else {
+        selectedRoutes = selectedRoutes.filter(r => r !== route);
+      }
+      updateRouteInputDisplay();
+      filterByRoutes();
+    }
+
+    function selectAllRoutes(select) {
+      selectedRoutes = select ? [...availableRoutes] : [];
+      renderRouteOptions(availableRoutes);
+      updateRouteInputDisplay();
+      filterByRoutes();
+    }
+
+    function updateRouteInputDisplay() {
+      const input = document.getElementById('routeSearchInput');
+      input.value = selectedRoutes.length === 0 ? "" : selectedRoutes.join(', ');
+      input.placeholder = selectedRoutes.length === 0 ? "Escriba o busque TU..." : "";
+    }
+
+    function toggleAuditRouteDropdown(show) {
+      const dropdown = document.getElementById('auditRouteDropdownList');
+      if (show) {
+        renderAuditRouteOptions(Object.keys(tuPalletTotesMap).sort());
+        dropdown.classList.remove('hidden');
+      } else {
+        dropdown.classList.add('hidden');
+      }
+    }
+
+    function handleAuditRouteInputClick() {
+      document.getElementById('auditRouteSearchInput').value = "";
+      toggleAuditRouteDropdown(true);
+    }
+
+    function onAuditRouteInput(val) {
+      toggleAuditRouteDropdown(true);
+      const query = val.toLowerCase().trim();
+      renderAuditRouteOptions(Object.keys(tuPalletTotesMap).sort().filter(t => t.toLowerCase().includes(query)));
+    }
+
+    function renderAuditRouteOptions(tusToRender) {
+      const dropdown = document.getElementById('auditRouteDropdownList');
+      dropdown.innerHTML = '';
+      const fragment = document.createDocumentFragment();
+
+      if (tusToRender.length === 0) {
+        const noneDiv = document.createElement('div');
+        noneDiv.className = "px-3 py-2 text-xs text-slate-400 text-center";
+        noneDiv.textContent = "No se encontraron TU";
+        fragment.appendChild(noneDiv);
+      } else {
+        tusToRender.forEach(tu => {
+          let totalTotes = 0;
+          const palletsObj = tuPalletTotesMap[tu] || {};
+          Object.values(palletsObj).forEach(setTotes => totalTotes += setTotes.size);
+
+          const item = document.createElement('div');
+          item.className = "px-3 py-2 text-xs text-slate-700 hover:bg-brand-50 hover:text-brand-900 rounded-lg cursor-pointer transition flex justify-between items-center font-medium";
+          item.innerHTML = `
+            <span>TU: ${esc(tu)}</span>
+            <span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-bold">${totalTotes} Totes</span>
+          `;
+          item.onclick = () => selectAuditRouteFromDropdown(tu);
+          fragment.appendChild(item);
+        });
+      }
+      dropdown.appendChild(fragment);
+    }
+
+    function selectAuditRouteFromDropdown(tu) {
+      document.getElementById('auditRouteSearchInput').value = tu;
+      document.getElementById('auditRouteDropdownList').classList.add('hidden');
+      onAuditRouteSelect(tu);
+    }
+
+    function handleAuditRouteKeydown(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const val = e.target.value.trim();
+        if (!val) return;
+        const tus = Object.keys(tuPalletTotesMap);
+        const exactMatch = tus.find(t => t.toLowerCase() === val.toLowerCase());
+        const targetTU = exactMatch || tus.find(t => t.toLowerCase().includes(val.toLowerCase())) || "";
+        if (targetTU) {
+          document.getElementById('auditRouteSearchInput').value = targetTU;
+          onAuditRouteSelect(targetTU);
+        } else {
+          alert("No se encontró la TU ingresada.");
+        }
+        document.getElementById('auditRouteDropdownList').classList.add('hidden');
+      }
+    }
+
+    function onAuditRouteSelect(tu) {
+      currentAuditTU = tu;
+      let totalTotes = 0;
+      if (tu && tuPalletTotesMap[tu]) {
+        Object.values(tuPalletTotesMap[tu]).forEach(setTotes => totalTotes += setTotes.size);
+      }
+      document.getElementById('auditExpectedCount').textContent = totalTotes;
+      document.getElementById('auditRouteDisplay').textContent = tu ? `TU: ${tu}` : 'Ninguna TU';
+      document.getElementById('auditScannerInput').focus();
+      updateAuditUI();
+      renderRouteStatusVisual();
+    }
+
+    function filterByRoutes() {
+      const elegidas = new Set(selectedRoutes);
+      const filteredRows = elegidas.size > 0 ? allCleanRows.filter(r => elegidas.has(r.ruta)) : allCleanRows;
+      renderDashboard(filteredRows);
+    }
+
+    function formatoUnificadoProducto(desc, formatoFallback) {
+      const norm = normalizeStr(desc);
+      const regla = getReglaFormato(desc);
+      if (regla && regla.dy) return 'DY';
+      if (hudFormatoPorProducto[norm]) return hudFormatoPorProducto[norm];
+      return String(formatoFallback || 'UN').toUpperCase();
+    }
+
+    function cantidadEnFormatoUnificado(desc, unidades, formatoFallback) {
+      const norm = normalizeStr(desc);
+      const regla = getReglaFormato(desc);
+      const fmt = formatoUnificadoProducto(desc, formatoFallback);
+      if (regla && regla.dy && fmt === 'DY') {
+        return { texto: String(fmtNum(unidades / regla.dy)), fmt: 'DY' };
+      }
+      return { texto: String(fmtNum(unidades)), fmt };
+    }
+
+    function esHUD(ump) { return /^\d{9}$/.test(String(ump).trim()); }
+
+    function sincronizarMapaHUD(hudRows) {
+      hudFormatoPorProducto = {};
+      (hudRows || []).forEach(r => {
+        const norm = normalizeStr(r.desc);
+        const fmt = String(r.formato || '').toUpperCase();
+        if (norm && fmt && !hudFormatoPorProducto[norm]) {
+          hudFormatoPorProducto[norm] = fmt;
+        }
+      });
+    }
+
+    function renderHUD(hudRows) {
+      sincronizarMapaHUD(hudRows);
+      const sec = document.getElementById('hudSection');
+      if (!hudRows || hudRows.length === 0) {
+        sec.classList.add('hidden');
+        if (lastResumenNC) lastResumenNC.hud = null;
+        return;
+      }
+      sec.classList.remove('hidden');
+
+      const mapa = {};
+      hudRows.forEach(r => {
+        const fmt = formatoUnificadoProducto(r.desc, r.formato);
+        const key = `${r.ump}|${normalizeStr(r.desc)}|${fmt}|${r.ruta}`;
+        if (!mapa[key]) mapa[key] = { ump: r.ump, desc: String(r.desc).replace(/\s+/g, ' ').trim(), fmt, ruta: r.ruta, ctd: 0 };
+        const divDY = getDivisorDY(r.desc);
+        mapa[key].ctd += (divDY && fmt === 'DY') ? (r.ctd / divDY) : r.ctd;
+      });
+      const lista = Object.values(mapa).sort((a, b) => String(a.ump).localeCompare(String(b.ump)) || a.desc.localeCompare(b.desc));
+      const cantidadHUD = new Set(lista.map(i => i.ump)).size;
+      document.getElementById('badgeHud').textContent = `${cantidadHUD} HUD`;
+
+      if (lastResumenNC) {
+        lastResumenNC.hud = {
+          count: cantidadHUD,
+          items: lista.map(i => ({ desc: `${i.ump}   ${i.desc}`, qty: `${fmtNum(i.ctd)} ${i.fmt}`.trim(), fmt: String(i.ruta), kind: 'other' }))
+        };
+      }
+
+      const body = document.getElementById('hudTableBody');
+      body.innerHTML = '';
+      lista.forEach(i => {
+        const tr = document.createElement('tr');
+        tr.className = "bg-slate-200/70 hover:bg-slate-300/60 transition font-semibold text-slate-900 border-b border-slate-300";
+        tr.innerHTML = `
+          <td class="py-3 px-4 font-bold whitespace-nowrap">${esc(i.ump)}</td>
+          <td class="py-3 px-4">${esc(i.desc)}</td>
+          <td class="py-3 px-4 text-center"><span class="bg-slate-300 text-slate-900 inline-block align-middle min-w-[2.25rem] px-3 h-7 leading-7 rounded-md text-sm shadow-sm whitespace-nowrap">${fmtNum(i.ctd)} ${esc(i.fmt)}</span></td>
+          <td class="py-3 px-4 text-center text-slate-700">${esc(i.ruta)}</td>
+        `;
+        body.appendChild(tr);
+      });
+    }
+
+    function renderDashboard(rows, skipDesglose) {
+      lastRowsDashboard = rows;
+      const hudRows = rows.filter(r => esHUD(r.ump));
+      sincronizarMapaHUD(hudRows);
+      rows = rows.filter(r => !esHUD(r.ump));
+      document.getElementById('resultsArea').classList.remove('hidden');
+
+      const umpGrouped = {};
+      rows.forEach(r => {
+        if (!umpGrouped[r.ump]) umpGrouped[r.ump] = [];
+        umpGrouped[r.ump].push(r);
+      });
+
+      const uniqueUMPs = Object.keys(umpGrouped);
+      document.getElementById('statUMP').textContent = uniqueUMPs.length;
+
+      let cntPrior = 0, cntAlto = 0, cntOtros = 0;
+      uniqueUMPs.forEach(k => {
+        const norms = umpGrouped[k].map(it => normalizeStr(it.desc));
+        const hasPrior = norms.some(n => kindDe(n) === 'prior');
+        const hasAlto = norms.some(n => kindDe(n) === 'red');
+        if (hasPrior) cntPrior++;
+        if (hasAlto) cntAlto++;
+        if (!hasPrior && !hasAlto) cntOtros++;
+      });
+      document.getElementById('statUMPPrior').textContent = cntPrior;
+      document.getElementById('statUMPAlto').textContent = cntAlto;
+      document.getElementById('statUMPOtros').textContent = cntOtros;
+      document.getElementById('badgeBultos').textContent = `${uniqueUMPs.length} bultos`;
+
+      if (!skipDesglose) {
+        const desgloseContainer = document.getElementById('desgloseContainer');
+        desgloseContainer.innerHTML = '';
+        const desgloseFragment = document.createDocumentFragment();
+
+        if (uniqueUMPs.length === 0) {
+          desgloseContainer.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">No hay bultos para esta selección</p>';
+        } else {
+          uniqueUMPs.forEach(umpKey => {
+            const items = umpGrouped[umpKey];
+            const consolidatedMap = {};
+            items.forEach(it => {
+              let itemCtd = it.ctd;
+              const divDY = getDivisorDY(it.desc);
+              if (divDY) itemCtd = it.ctd / divDY;
+              const key = normalizeStr(it.desc);
+              const fmtSync = formatoUnificadoProducto(it.desc, it.formato);
+              if (!consolidatedMap[key]) consolidatedMap[key] = { desc: it.desc, ctd: 0, fmt: fmtSync };
+              consolidatedMap[key].ctd += itemCtd;
+            });
+
+            const consolidatedItems = Object.values(consolidatedMap);
+            const subTotal = fmtNum(consolidatedItems.reduce((sum, item) => sum + item.ctd, 0));
+
+            const card = document.createElement('div');
+            card.className = "bg-slate-50 rounded-xl p-3 border border-slate-200 text-xs space-y-2";
+
+            const itemsHTML = consolidatedItems.map(it => `
+              <div class="flex justify-between items-center py-1.5 border-b border-slate-300 last:border-0 pl-3 text-slate-700">
+                <span class="font-medium hover:text-slate-900">• ${esc(it.desc)}</span>
+                <span class="font-bold bg-slate-200 text-slate-800 px-2 py-0.5 rounded text-[11px]">${fmtNum(it.ctd)} ${esc(it.fmt)}</span>
+              </div>
+            `).join('');
+
+            card.innerHTML = `
+              <div class="flex justify-between items-center bg-brand-50/70 p-2 rounded-lg font-bold text-brand-900">
+                <span class="flex items-center gap-1.5"><i class="fa-solid fa-box text-brand-700"></i> ${esc(umpKey)}</span>
+                <span class="bg-brand-700 text-white px-2 py-0.5 rounded-full text-xs">${subTotal}</span>
+              </div>
+              <div class="space-y-0.5">${itemsHTML}</div>
+            `;
+            desgloseFragment.appendChild(card);
+          });
+          desgloseContainer.appendChild(desgloseFragment);
+        }
+      }
+
+      const productConsolidated = {};
+      rows.forEach(r => {
+        const regla = getReglaFormato(r.desc);
+        const norm = normalizeStr(r.desc);
+        const fmtSync = formatoUnificadoProducto(r.desc, r.formato);
+        const key = regla ? norm : `${norm}|${fmtSync}`;
+        if (!productConsolidated[key]) {
+          productConsolidated[key] = { rawDesc: r.desc, key: norm, regla, formato: fmtSync, unidades: 0 };
+        }
+        productConsolidated[key].unidades += r.ctd;
+      });
+
+      const consolidatedList = Object.values(productConsolidated);
+      consolidatedList.forEach(p => {
+        if (p.regla) {
+          const ops = opcionesFormato(p.regla);
+          const c = convertirCantidad(p.regla, ops[(formatoElegido[p.key] || 0) % ops.length], p.unidades);
+          p.texto = c.texto; p.fmt = c.fmt;
+        } else {
+          const c = cantidadEnFormatoUnificado(p.rawDesc, p.unidades, p.formato);
+          p.texto = c.texto; p.fmt = c.fmt;
+        }
+      });
+      document.getElementById('badgeItems').textContent = `${consolidatedList.length} ítems`;
+
+      consolidatedList.sort((a, b) => {
+        const scoreA = getPriorityScore(normalizeStr(a.rawDesc));
+        const scoreB = getPriorityScore(normalizeStr(b.rawDesc));
+        if (scoreA !== scoreB) return scoreA - scoreB;
+        return a.rawDesc.localeCompare(b.rawDesc);
+      });
+
+      consolidadoActual = consolidatedList;
+
+      lastResumenNC = {
+        ump: uniqueUMPs.length, prior: cntPrior, alto: cntAlto, otros: cntOtros,
+        tus: [...selectedRoutes],
+        items: consolidatedList.map(i => {
+          const kind = kindDe(normalizeStr(i.rawDesc));
+          return { desc: String(i.rawDesc).replace(/\s+/g, ' ').trim(), qty: i.texto, fmt: i.fmt, kind };
+        })
+      };
+
+      const tableBody = document.getElementById('consolidatedTableBody');
+      tableBody.innerHTML = '';
+      const tableFragment = document.createDocumentFragment();
+
+      if (consolidatedList.length === 0) {
+        tableBody.innerHTML = '<tr><td colspan="4" class="text-center py-6 text-slate-400 text-xs">No hay datos consolidados para esta selección</td></tr>';
+      } else {
+        consolidatedList.forEach((item, idx) => {
+          const tr = document.createElement('tr');
+          const kind = kindDe(normalizeStr(item.rawDesc));
+          const isPriority = kind === 'prior';
+          const isRed = kind === 'red';
+
+          if (isRed) {
+            tr.className = "bg-red-50 hover:bg-red-100/60 transition font-semibold text-red-950 border-b border-red-300";
+          } else if (isPriority) {
+            tr.className = "bg-emerald-200/80 hover:bg-emerald-200 transition font-bold text-emerald-950 border-b border-emerald-300";
+          } else {
+            tr.className = "bg-slate-200/70 hover:bg-slate-300/60 transition font-semibold text-slate-900 border-b border-slate-300";
+          }
+
+          tr.innerHTML = `
+            <td class="py-3 px-4 ${isRed ? 'text-red-700 font-bold' : (isPriority ? 'text-emerald-950 font-bold' : 'text-slate-900')}">
+              ${isRed ? '<i class="fa-solid fa-circle-exclamation text-red-500 mr-1.5"></i>' : ''}
+              ${esc(item.rawDesc)}
+            </td>
+            <td class="py-3 px-4 text-center font-bold text-slate-900">
+              <span class="${isRed ? 'bg-red-200 text-red-900' : (isPriority ? 'bg-emerald-300 text-emerald-950' : 'bg-slate-300 text-slate-900')} inline-block align-middle min-w-[2.25rem] px-3 h-7 leading-7 rounded-md text-sm shadow-sm whitespace-nowrap">${esc(item.texto)}</span>
+            </td>
+            <td class="py-3 px-4 text-center font-bold text-slate-700">${item.regla
+              ? `<button type="button" onclick="cambiarFormato(${idx})" class="inline-flex items-center gap-1.5 px-3 h-7 rounded-md border bg-white/70 hover:bg-white text-xs font-bold whitespace-nowrap transition cursor-pointer ${isRed ? 'border-red-300 text-red-700' : 'border-emerald-600/40 text-emerald-900'}">${esc(item.fmt)}</button>`
+              : esc(item.fmt)}</td>
+            <td class="py-3 px-4 text-center">
+              <select onchange="cambiarCategoriaManual(${idx}, this.value)" class="bg-white/90 text-slate-800 border border-slate-300 rounded-md px-2 py-1 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer">
+                <option value="prior" ${kind === 'prior' ? 'selected' : ''}>Prioritario</option>
+                <option value="red" ${kind === 'red' ? 'selected' : ''}>Alto Valor</option>
+                <option value="other" ${kind === 'other' ? 'selected' : ''}>Otros</option>
+              </select>
+            </td>
+          `;
+          tableFragment.appendChild(tr);
+        });
+        tableBody.appendChild(tableFragment);
+      }
+
+      renderHUD(hudRows);
+    }
+
+    const REGLAS_FORMATO = [
+      { test: n => n.includes('elite'),                               dy: 8,    pal: [24] },
+      { test: n => n.includes('noble'),                               dy: 10,   pal: [24, 40] },
+      { test: n => n.includes('confort'),                             dy: 12,   pal: [32] },
+      { test: n => n.includes('scott rindemax'),                      dy: 12,   pal: [24] },
+      { test: n => n.includes('nova clasica'),                        dy: 24,   pal: [36] },
+      { test: n => n.includes('nova ultra megarollo'),                dy: 16,   pal: [36] },
+      { test: n => n.includes('master dog adulto carne'),             dy: null, pal: [24] },
+      { test: n => n.includes('master cat adulto salmon'),            dy: null, pal: [20] },
+      { test: n => n.includes('master dog cachorro'),                 dy: null, pal: [20] },
+      { test: n => /cachupin adulto carne.*x\s*25\s*kg/.test(n),      dy: null, pal: [15] },
+      { test: n => /cachupin adulto carne.*x\s*9\s*kg/.test(n),       dy: null, pal: [45] }
+    ];
+
+    function getReglaFormato(desc) {
+      const norm = normalizeStr(desc);
+      if (kindDe(norm) !== 'prior') return null;
+      return REGLAS_FORMATO.find(r => r.test(norm)) || null;
+    }
+    function getDivisorDY(desc) {
+      const r = getReglaFormato(desc);
+      return r && r.dy ? r.dy : null;
+    }
+    function opcionesFormato(regla) {
+      const pals = regla.pal.map(n => ({ t: 'PAL', n, label: regla.pal.length > 1 ? `DY (${n})` : 'DY' }));
+      return regla.dy ? [{ t: 'DY', label: 'DY' }, ...pals, { t: 'UN', label: 'UN' }]
+                      : [{ t: 'UN', label: 'UN' }, ...pals];
+    }
+    function convertirCantidad(regla, op, unidades) {
+      if (op.t === 'UN') return { texto: String(fmtNum(unidades)), fmt: 'UN' };
+      if (op.t === 'DY') return { texto: String(fmtNum(unidades / regla.dy)), fmt: 'DY' };
+      if (regla.dy) {
+        const totalDY = fmtNum(unidades / regla.dy);
+        return { texto: String(totalDY), fmt: 'DY' };
+      }
+      let ent = Math.floor(unidades / op.n + 1e-9);
+      let resto = fmtNum(unidades - ent * op.n);
+      if (resto >= op.n) { ent += 1; resto = 0; }
+      if (resto <= 0) resto = 0;
+      return { texto: resto > 0 ? `${ent} pallet y ${resto} UN` : `${ent} pallet`, fmt: op.label };
+    }
+    function cambiarFormato(i) {
+      const it = consolidadoActual[i];
+      if (!it || !it.regla) return;
+      const n = opcionesFormato(it.regla).length;
+      formatoElegido[it.key] = ((formatoElegido[it.key] || 0) + 1) % n;
+      renderDashboard(lastRowsDashboard, true);
+      postToCloud({ action: 'save_ajustes', formatoElegido }).catch(() => {});
+    }
+    function fmtNum(n) { return Math.round(n * 100) / 100; }
+
+    function getPriorityScore(norm) {
+      const k = kindDe(norm);
+      if (k === 'prior') return 1;
+      if (k === 'red') return 2;
+      return 3;
+    }
+
+    // --- ACCIÓN DE ESCANEO DE TOTES (PÁGINA 2) ---
+    function handleAuditScannerSubmit(e) {
+      e.preventDefault();
+      const inputEl = document.getElementById('auditScannerInput');
+      const code = inputEl.value.trim();
+      if (!code) return;
+
+      const feedbackEl = document.getElementById('auditScannerFeedback');
+      const feedbackText = document.getElementById('auditScannerFeedbackText');
+
+      if (!currentAuditTU) {
+        feedbackEl.className = "mt-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900 flex items-center gap-2.5";
+        feedbackText.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-600"></i> Por favor seleccione primero una <b>TU</b> en el buscador superior.`;
+        inputEl.value = '';
+        inputEl.focus();
+        return;
+      }
+
+      const matchedEntries = auditToteIndex.get(code) || [];
+      const isDuplicate = auditedScans.some(s => s.code === code);
+
+      let status = 'VALIDO';
+      let assignedTU = '';
+      let assignedPallet = '';
+      let errorMsg = '';
+
+      if (matchedEntries.length === 0) {
+        status = 'NO_ENCONTRADO';
+        errorMsg = 'Código de Tote no existe en el archivo';
+      } else {
+        assignedTU = matchedEntries[0].tu;
+        assignedPallet = matchedEntries[0].pallet;
+        const belongsToCurrentTU = matchedEntries.some(item => item.tu === currentAuditTU);
+
+        if (!belongsToCurrentTU) {
+          status = 'OTRA_RUTA';
+          errorMsg = `Pertenece a la TU: ${assignedTU}`;
+        } else if (isDuplicate) {
+          status = 'DUPLICADO';
+          errorMsg = 'Tote ya escaneado previamente';
+        } else {
+          const exactMatchForTU = matchedEntries.find(item => item.tu === currentAuditTU);
+          if (exactMatchForTU) assignedPallet = exactMatchForTU.pallet;
+        }
+      }
+
+      const now = new Date().toLocaleTimeString();
+      const scanRecord = {
+        tuAuditada: currentAuditTU,
+        code,
+        pallet: assignedPallet || 'Desconocido',
+        assignedRoute: assignedTU || 'Desconocida',
+        status,
+        errorMsg,
+        time: now
+      };
+      auditedScans.unshift(scanRecord);
+
+      if (status === 'VALIDO') {
+        feedbackEl.className = "mt-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-900 flex items-center gap-2.5";
+        feedbackText.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i> ¡Correcto! El Tote <b>${esc(code)}</b> pertenece a la TU actual (Pallet: ${esc(assignedPallet)}).`;
+      } else if (status === 'OTRA_RUTA') {
+        feedbackEl.className = "mt-4 p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-900 flex items-center gap-2.5";
+        feedbackText.innerHTML = `<i class="fa-solid fa-circle-xmark text-red-600"></i> ¡Error de TU! El Tote <b>${esc(code)}</b> pertenece a la <b>TU ${esc(assignedTU)}</b>.`;
+      } else if (status === 'DUPLICADO') {
+        feedbackEl.className = "mt-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900 flex items-center gap-2.5";
+        feedbackText.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-600"></i> Alerta: El Tote <b>${esc(code)}</b> ya fue escaneado.`;
+      } else {
+        feedbackEl.className = "mt-4 p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-900 flex items-center gap-2.5";
+        feedbackText.innerHTML = `<i class="fa-solid fa-circle-xmark text-red-600"></i> Tote <b>${esc(code)}</b> no encontrado en el archivo.`;
+      }
+
+      inputEl.value = '';
+      inputEl.focus();
+      updateAuditUI();
+      renderRouteStatusVisual();
+
+      postToCloud({ action: 'add_scan', jornadaId: currentJornadaId, scan: scanRecord }).catch(() => {});
+    }
+
+    function clearAuditData() {
+      if (auditedScans.length > 0 && !isAdminUnlocked) {
+        const pin = prompt('Ingrese el PIN de Jefe de Área para reiniciar los escaneos compartidos:');
+        if (pin !== ADMIN_PIN) {
+          alert('PIN incorrecto.');
+          return;
+        }
+      }
+      auditedScans = [];
+      updateAuditUI();
+      renderRouteStatusVisual();
+      document.getElementById('auditScannerInput').focus();
+      postToCloud({ action: 'clear_scans', jornadaId: currentJornadaId }).catch(() => {});
+    }
+
+    function updateAuditUI() {
+      const scannedCount = auditedScans.length;
+      const validCount = auditedScans.filter(s => s.status === 'VALIDO').length;
+      const errorCount = auditedScans.filter(s => s.status !== 'VALIDO').length;
+
+      document.getElementById('statAuditScanned').textContent = scannedCount;
+      document.getElementById('statAuditValid').textContent = `${validCount} Válidas`;
+      document.getElementById('statAuditErrors').textContent = `${errorCount} Errores/Ajeno`;
+      document.getElementById('badgeAuditTableCount').textContent = `${scannedCount} registros`;
+
+      const tbody = document.getElementById('auditTableBody');
+      tbody.innerHTML = '';
+      const fragment = document.createDocumentFragment();
+
+      if (scannedCount === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center py-6 text-slate-400">Escanee Totes para ver la tabla de auditoría</td></tr>';
+        return;
+      }
+
+      auditedScans.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-slate-50 transition";
+
+        let badgeHTML = '';
+        if (item.status === 'VALIDO') {
+          badgeHTML = `<span class="bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded-full"><i class="fa-solid fa-check mr-1"></i> Pertenece a TU</span>`;
+        } else if (item.status === 'OTRA_RUTA') {
+          badgeHTML = `<span class="bg-red-100 text-red-800 font-bold px-2.5 py-1 rounded-full" title="${esc(item.errorMsg)}"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Es de TU ${esc(item.assignedRoute)}</span>`;
+        } else if (item.status === 'DUPLICADO') {
+          badgeHTML = `<span class="bg-amber-100 text-amber-800 font-bold px-2.5 py-1 rounded-full"><i class="fa-solid fa-copy mr-1"></i> Duplicado</span>`;
+        } else {
+          badgeHTML = `<span class="bg-slate-200 text-slate-700 font-bold px-2.5 py-1 rounded-full"><i class="fa-solid fa-xmark mr-1"></i> No Encontrado</span>`;
+        }
+
+        tr.innerHTML = `
+          <td class="py-3 px-4 font-bold text-brand-950 bg-brand-50/50 text-sm"><i class="fa-solid fa-barcode text-brand-700 mr-1.5"></i> ${esc(item.code)}</td>
+          <td class="py-3 px-4 font-semibold text-brand-800">${esc(item.assignedRoute)}</td>
+          <td class="py-3 px-4 text-center">${badgeHTML}</td>
+          <td class="py-3 px-4 text-right text-slate-400 font-mono">${esc(item.time)}</td>
+        `;
+        fragment.appendChild(tr);
+      });
+      tbody.appendChild(fragment);
+    }
+
+    function renderRouteStatusVisual() {
+      const container = document.getElementById('routeStatusVisualList');
+      const badgeCount = document.getElementById('badgeRouteStatusCount');
+      container.innerHTML = '';
+
+      if (!currentAuditTU || !tuPalletTotesMap[currentAuditTU]) {
+        container.innerHTML = '<div class="text-center py-6 text-slate-400">Seleccione una TU para ver el desglose de sus Pallets y Totes</div>';
+        badgeCount.textContent = '0 / 0 revisadas';
+        return;
+      }
+
+      const palletsMap = tuPalletTotesMap[currentAuditTU];
+      const successfullyScanned = new Set(auditedScans.filter(s => s.status === 'VALIDO').map(s => s.code));
+
+      let totalExpected = 0;
+      let totalChecked = 0;
+      const fragment = document.createDocumentFragment();
+
+      Object.keys(palletsMap).sort().forEach(palletKey => {
+        const totesSet = palletsMap[palletKey];
+        const totesArray = Array.from(totesSet);
+        totalExpected += totesArray.length;
+
+        const palletCard = document.createElement('div');
+        palletCard.className = "bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2";
+
+        const palletCheckedCount = totesArray.filter(t => successfullyScanned.has(t)).length;
+        const palletHeader = document.createElement('div');
+        palletHeader.className = "flex justify-between items-center bg-brand-50/80 p-2.5 rounded-lg font-bold text-brand-950 text-xs";
+
+        const displayPalletTitle = palletKey === 'A_PISO' ? 'Totes Sueltos' : `Pallet: ${palletKey}`;
+        palletHeader.innerHTML = `
+          <span class="flex items-center gap-2"><i class="fa-solid fa-boxes-stacked text-brand-700"></i> ${esc(displayPalletTitle)}</span>
+          <span class="bg-brand-700 text-white px-2.5 py-0.5 rounded-full text-[11px]">${palletCheckedCount} / ${totesArray.length} Totes</span>
+        `;
+        palletCard.appendChild(palletHeader);
+
+        const gridDiv = document.createElement('div');
+        gridDiv.className = "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 font-mono pt-1";
+
+        totesArray.forEach(toteCode => {
+          const isChecked = successfullyScanned.has(toteCode);
+          if (isChecked) totalChecked++;
+
+          const toteBadge = document.createElement('div');
+          if (isChecked) {
+            toteBadge.className = "bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold p-2 rounded-lg text-center flex items-center justify-center gap-1 shadow-sm text-xs";
+            toteBadge.innerHTML = `<i class="fa-solid fa-check text-emerald-600"></i> ${esc(toteCode)}`;
+          } else {
+            toteBadge.className = "bg-rose-100 text-rose-950 border border-rose-300 font-semibold p-2 rounded-lg text-center flex items-center justify-center gap-1 text-xs";
+            toteBadge.innerHTML = `<i class="fa-solid fa-clock text-rose-500 text-[10px]"></i> ${esc(toteCode)}`;
+          }
+          gridDiv.appendChild(toteBadge);
+        });
+
+        palletCard.appendChild(gridDiv);
+        fragment.appendChild(palletCard);
+      });
+
+      container.appendChild(fragment);
+      badgeCount.textContent = `${totalChecked} / ${totalExpected} revisadas`;
+    }
+
+    // =====================================================================
+    // SISTEMA DE CAPTURA
+    // =====================================================================
+    const CAP_FONT = 'Arial, Helvetica, sans-serif';
+
+    function capCanvas(w, h) {
+      const scale = 2;
+      const c = document.createElement('canvas');
+      c.width = Math.round(w * scale);
+      c.height = Math.round(h * scale);
+      const ctx = c.getContext('2d');
+      ctx.scale(scale, scale);
+      return { c, ctx };
+    }
+    function capRR(ctx, x, y, w, h, r, fill, stroke, lw) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
+    }
+    function capText(ctx, s, x, cy, size, weight, color, align, fam) {
+      ctx.font = `${weight} ${size}px ${fam || CAP_FONT}`;
+      ctx.fillStyle = color;
+      ctx.textAlign = align || 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(String(s), x, cy + size * 0.36);
+    }
+    function capW(ctx, s, size, weight, fam) {
+      ctx.font = `${weight} ${size}px ${fam || CAP_FONT}`;
+      return ctx.measureText(String(s)).width;
+    }
+    function capFit(ctx, s, size, weight, maxW, fam) {
+      s = String(s);
+      if (capW(ctx, s, size, weight, fam) <= maxW) return s;
+      while (s.length > 1 && capW(ctx, s + '…', size, weight, fam) > maxW) s = s.slice(0, -1);
+      return s + '…';
+    }
+    function capPill(ctx, s, rightX, cy, size, bg, fg, padX, h) {
+      const w = capW(ctx, s, size, 'bold') + padX * 2;
+      capRR(ctx, rightX - w, cy - h / 2, w, h, h / 2, bg);
+      capText(ctx, s, rightX - w / 2, cy, size, 'bold', fg, 'center');
+      return w;
+    }
+    function capBarcode(ctx, cx, cy, color) {
+      const widths = [2, 1, 3, 1, 2, 1, 3, 1, 2];
+      const gap = 1.6;
+      const total = widths.reduce((a, b) => a + b, 0) + gap * (widths.length - 1);
+      let x = cx - total / 2;
+      ctx.fillStyle = color;
+      widths.forEach(w => { ctx.fillRect(x, cy - 9, w, 18); x += w + gap; });
+    }
+    function capStar(ctx, cx, cy, r, color) {
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const ang = -Math.PI / 2 + i * Math.PI / 5;
+        const rad = i % 2 === 0 ? r : r * 0.45;
+        const px = cx + Math.cos(ang) * rad, py = cy + Math.sin(ang) * rad;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = color; ctx.fill();
+    }
+    function capBang(ctx, cx, cy, r, bg, fg) {
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = bg; ctx.fill();
+      ctx.fillStyle = fg;
+      ctx.fillRect(cx - r * 0.13, cy - r * 0.55, r * 0.26, r * 0.7);
+      ctx.beginPath(); ctx.arc(cx, cy + r * 0.5, r * 0.15, 0, Math.PI * 2); ctx.fill();
+    }
+    function capBox(ctx, cx, cy, color, slit) {
+      capRR(ctx, cx - 9, cy - 7, 18, 14, 3, color);
+      ctx.fillStyle = slit; ctx.fillRect(cx - 9, cy - 3, 18, 1.6);
+    }
+
+    function capToast(msg, warn) {
+      const toast = document.createElement('div');
+      toast.className = "fixed bottom-6 right-6 bg-brand-900 text-white text-xs font-bold px-4 py-3 rounded-xl shadow-2xl z-50 flex items-center gap-2 border border-brand-700";
+      toast.innerHTML = `<i class="fa-solid ${warn ? 'fa-triangle-exclamation text-amber-400' : 'fa-circle-check text-emerald-400'} text-base"></i> ${msg}`;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 3500);
+    }
+    function capCopiar(canvas, nombre) {
+      canvas.toBlob(async (blob) => {
+        if (!blob) return alert("Error al procesar la captura.");
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          capToast('Captura copiada al portapapeles. Presione Ctrl+V en WhatsApp.');
+        } catch (err) {
+          console.error("Error al acceder al portapapeles:", err);
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = nombre + '.png';
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+          capToast('No se pudo copiar al portapapeles; se descargó la imagen PNG.', true);
+        }
+      }, 'image/png');
+    }
+
+    function capturarResumenNC() {
+      const d = lastResumenNC;
+      if (!d || !d.items || d.items.length === 0) return alert("No hay información visible para capturar.");
+
+      const W = 900, P = 16, GAP = 16;
+      const TOP_H = 188, HEAD_H = 56, COL_H = 36, ROW = 40;
+      const cardW = W - P * 2;
+      const tableH = HEAD_H + COL_H + d.items.length * ROW;
+      const H = P + TOP_H + GAP + tableH + P;
+      const { c, ctx } = capCanvas(W, H);
+
+      ctx.fillStyle = '#eef4ff'; ctx.fillRect(0, 0, W, H);
+
+      capRR(ctx, P, P, cardW, TOP_H, 16, '#ffffff', '#dbe7fd');
+      capText(ctx, 'UMP MANIPULADAS', P + 22, P + 30, 12, 'bold', '#64748b');
+      capText(ctx, d.ump, P + 22, P + 60, 30, 'bold', '#1d479f');
+      const ibx = P + cardW - 22 - 48;
+      capRR(ctx, ibx, P + 18, 48, 48, 12, '#eef4ff');
+      capBarcode(ctx, ibx + 24, P + 42, '#1d479f');
+      if (d.tus && d.tus.length) {
+        const tuTxt = capFit(ctx, 'TU: ' + d.tus.join(', '), 12, 'bold', cardW - 300, CAP_FONT);
+        capText(ctx, tuTxt, ibx - 16, P + 42, 12, 'bold', '#64748b', 'right');
+      }
+
+      const bw = (cardW - 44 - 24) / 3, by = P + 90, bh = 82;
+      const cajas = [
+        { t: 'UMP PRIORITARIAS', n: d.prior, fill: '#b9f5d9', brd: '#6ee7b7', tc: '#022c22', ibg: '#6ee7b7', ifg: '#022c22', icon: 'star' },
+        { t: 'UMP ALTO VALOR', n: d.alto, fill: '#fef2f2', brd: '#fca5a5', tc: '#b91c1c', ibg: '#fecaca', ifg: '#7f1d1d', icon: 'bang' },
+        { t: 'UMP OTROS', n: d.otros, fill: '#ebeff4', brd: '#cbd5e1', tc: '#0f172a', ibg: '#cbd5e1', ifg: '#0f172a', icon: 'box' }
+      ];
+      cajas.forEach((b, i) => {
+        const x = P + 22 + i * (bw + 12);
+        capRR(ctx, x, by, bw, bh, 12, b.fill, b.brd);
+        const textMax = bw - 16 - 40 - 24;
+        capText(ctx, capFit(ctx, b.t, 12, 'bold', textMax), x + 16, by + 26, 12, 'bold', b.tc);
+        capText(ctx, b.n, x + 16, by + 56, 28, 'bold', b.tc);
+        const ix = x + bw - 16 - 40, iy = by + 21;
+        capRR(ctx, ix, iy, 40, 40, 10, b.ibg);
+        if (b.icon === 'star') capStar(ctx, ix + 20, iy + 20, 10, b.ifg);
+        else if (b.icon === 'bang') capBang(ctx, ix + 20, iy + 20, 9, b.ifg, b.ibg);
+        else capBox(ctx, ix + 20, iy + 20, b.ifg, b.ibg);
+      });
+
+      const dibujarTabla = (titulo, items, ty, cols = ['DESC. PRODUCTO', 'CANTIDAD', 'FORMATO']) => {
+        const tableH = HEAD_H + COL_H + items.length * ROW;
+        ctx.save();
+        capRR(ctx, P, ty, cardW, tableH, 16);
+        ctx.clip();
+        ctx.fillStyle = '#eef4ff'; ctx.fillRect(P, ty, cardW, HEAD_H);
+        ctx.fillStyle = '#dbe7fd'; ctx.fillRect(P, ty + HEAD_H - 1, cardW, 1);
+        capText(ctx, titulo, P + 20, ty + HEAD_H / 2, 17, 'bold', '#0f2a5f');
+        capPill(ctx, `${items.length} ítems`, P + cardW - 20, ty + HEAD_H / 2, 12, '#dbe7fd', '#153a82', 12, 26);
+
+        const cy0 = ty + HEAD_H;
+        ctx.fillStyle = '#153a82'; ctx.fillRect(P, cy0, cardW, COL_H);
+        const xQty = P + cardW * 0.66, xFmt = P + cardW * 0.90;
+        capText(ctx, cols[0], P + 20, cy0 + COL_H / 2, 11, 'bold', '#ffffff');
+        capText(ctx, cols[1], xQty, cy0 + COL_H / 2, 11, 'bold', '#ffffff', 'center');
+        capText(ctx, cols[2], xFmt, cy0 + COL_H / 2, 11, 'bold', '#ffffff', 'center');
+
+        const est = {
+          red:   { bg: '#fef2f2', ln: '#fca5a5', tx: '#b91c1c', chip: '#fecaca', chipTx: '#7f1d1d' },
+          prior: { bg: '#b9f5d9', ln: '#6ee7b7', tx: '#022c22', chip: '#6ee7b7', chipTx: '#022c22' },
+          other: { bg: '#ebeff4', ln: '#cbd5e1', tx: '#0f172a', chip: '#cbd5e1', chipTx: '#0f172a' }
+        };
+        items.forEach((it, i) => {
+          const e = est[it.kind] || est.other;
+          const ry = cy0 + COL_H + i * ROW, mid = ry + ROW / 2;
+          ctx.fillStyle = e.bg; ctx.fillRect(P, ry, cardW, ROW);
+          ctx.fillStyle = e.ln; ctx.fillRect(P, ry + ROW - 1, cardW, 1);
+          let tx = P + 20;
+          if (it.kind === 'red') { capBang(ctx, P + 27, mid, 7, '#ef4444', e.bg); tx = P + 44; }
+          const maxDesc = cardW * 0.52 - (tx - P) - 12;
+          capText(ctx, capFit(ctx, it.desc, 14, 'bold', maxDesc), tx, mid, 14, 'bold', e.tx);
+          const qs = String(it.qty);
+          const cw = Math.max(40, capW(ctx, qs, 14, 'bold') + 26);
+          capRR(ctx, xQty - cw / 2, mid - 13, cw, 26, 6, e.chip);
+          capText(ctx, qs, xQty, mid, 14, 'bold', e.chipTx, 'center');
+          capText(ctx, it.fmt, xFmt, mid, 13, 'bold', '#334155', 'center');
+        });
+        ctx.restore();
+        capRR(ctx, P, ty, cardW, tableH, 16, null, '#b9cffb');
+      };
+
+      dibujarTabla('Resumen Consolidado Suma Total', d.items, P + TOP_H + GAP);
+
+      capCopiar(c, 'resumen_consolidado');
+    }
+
+    syncFromCloud(false);
+  </script>
+</body>
+</html>
