@@ -193,10 +193,9 @@
                 <table class="w-full text-left text-sm">
                   <thead class="bg-brand-800 text-white uppercase text-xs tracking-wider font-bold">
                     <tr>
-                      <th class="py-3 px-4 w-[42%]">DESC. PRODUCTO</th>
-                      <th class="py-3 px-4 text-center w-[24%]">CANTIDAD</th>
-                      <th class="py-3 px-4 text-center w-[16%]">FORMATO</th>
-                      <th class="py-3 px-4 text-center w-[18%]">CATEGORÍA</th>
+                      <th class="py-3 px-4 w-[54%]">DESC. PRODUCTO</th>
+                      <th class="py-3 px-4 text-center w-[26%]">CANTIDAD</th>
+                      <th class="py-3 px-4 text-center w-[20%]">FORMATO</th>
                     </tr>
                   </thead>
                   <tbody id="consolidatedTableBody" class="divide-y divide-slate-300 font-medium"></tbody>
@@ -1651,7 +1650,7 @@
       const tableFragment = document.createDocumentFragment();
 
       if (consolidatedList.length === 0) {
-        tableBody.innerHTML = '<tr><td colspan="4" class="text-center py-6 text-slate-400 text-xs">No hay datos consolidados para esta selección</td></tr>';
+        tableBody.innerHTML = '<tr><td colspan="3" class="text-center py-6 text-slate-400 text-xs">No hay datos consolidados para esta selección</td></tr>';
       } else {
         consolidatedList.forEach((item, idx) => {
           const tr = document.createElement('tr');
@@ -1678,13 +1677,6 @@
             <td class="py-3 px-4 text-center font-bold text-slate-700">${item.regla
               ? `<button type="button" onclick="cambiarFormato(${idx})" class="inline-flex items-center gap-1.5 px-3 h-7 rounded-md border bg-white/70 hover:bg-white text-xs font-bold whitespace-nowrap transition cursor-pointer ${isRed ? 'border-red-300 text-red-700' : 'border-emerald-600/40 text-emerald-900'}">${esc(item.fmt)}</button>`
               : esc(item.fmt)}</td>
-            <td class="py-3 px-4 text-center">
-              <select onchange="cambiarCategoriaManual(${idx}, this.value)" class="${isRed ? 'bg-red-100 text-red-900 border-red-300' : (isPriority ? 'bg-emerald-100 text-emerald-950 border-emerald-400' : 'bg-white text-slate-800 border-slate-300')} border rounded-lg px-2.5 py-1 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer transition">
-                <option value="prior" ${kind === 'prior' ? 'selected' : ''}>Prioritario</option>
-                <option value="red" ${kind === 'red' ? 'selected' : ''}>Alto Valor</option>
-                <option value="other" ${kind === 'other' ? 'selected' : ''}>Otros</option>
-              </select>
-            </td>
           `;
           tableFragment.appendChild(tr);
         });
