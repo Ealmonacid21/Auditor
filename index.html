@@ -86,7 +86,7 @@
       </div>
 
       <!-- SECCIÓN DE ENTRADA DE DATOS -->
-      <div id="uploadSectionCard" class="bg-white rounded-2xl shadow-sm border border-brand-100 p-6 space-y-4">
+      <div id="uploadSectionCard" class="hidden bg-white rounded-2xl shadow-sm border border-brand-100 p-6 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
           <div>
             <h2 class="text-sm font-extrabold text-brand-900 uppercase tracking-wider">Carga de Jornada</h2>
@@ -133,7 +133,7 @@
           </div>
 
           <!-- IZQUIERDA: UMP MANIPULADAS + RESUMEN CONSOLIDADO -->
-          <div class="order-2 lg:order-none lg:col-span-8 lg:row-start-1 space-y-4 bg-brand-50 p-2 w-full">
+          <div class="order-2 lg:order-none lg:col-span-8 lg:row-start-1 lg:row-span-2 space-y-4 bg-brand-50 p-2 w-full">
             <div class="bg-white rounded-2xl p-5 shadow-sm border border-brand-100 border-l-4 border-l-dred-600">
               <div class="flex items-center justify-between mb-4">
                 <div>
@@ -226,7 +226,7 @@
           </div>
 
           <!-- DERECHA: DESGLOSE POR ETIQUETA / UMP -->
-          <div class="order-3 lg:order-none lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:mt-[132px] space-y-4 w-full">
+          <div class="order-3 lg:order-none lg:col-span-4 lg:col-start-9 lg:row-start-2 space-y-4 w-full">
             <div class="bg-white rounded-2xl shadow-sm border border-brand-100 overflow-hidden flex flex-col">
               <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
                 <div>
@@ -244,9 +244,6 @@
       </div>
 
     </main>
-    <footer class="bg-brand-900 text-brand-200 text-xs py-4 text-center border-t border-brand-800 mt-auto">
-      Auditoría de No Conveyable y Tote &copy; 2026
-    </footer>
   </div>
 
   <!-- ========================================== -->
@@ -384,9 +381,6 @@
       </div>
 
     </main>
-    <footer class="bg-brand-900 text-brand-200 text-xs py-4 text-center border-t border-brand-800 mt-auto">
-      Auditoría de No Conveyable y Tote &copy; 2026
-    </footer>
   </div>
 
   <!-- ========================================== -->
@@ -402,7 +396,7 @@
             </h2>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <input type="text" id="prioSearchInput" oninput="renderPriorityManager()"
+            <input type="text" id="prioSearchInput" oninput="debouncedPrio()"
               placeholder="Buscar producto..."
               class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
             <select id="prioFilterSelect" onchange="renderPriorityManager()"
@@ -428,10 +422,11 @@
         </div>
       </div>
     </main>
-    <footer class="bg-brand-900 text-brand-200 text-xs py-4 text-center border-t border-brand-800 mt-auto">
-      Auditoría de No Conveyable y Tote &copy; 2026
-    </footer>
   </div>
+
+  <footer class="bg-brand-900 text-brand-200 text-xs py-4 text-center border-t border-brand-800">
+    Auditoría de No Conveyable y Tote &copy; 2026
+  </footer>
 
   <script>
     // ==========================================
@@ -440,6 +435,7 @@
     const CLOUD_SYNC_URL = "https://script.google.com/macros/s/AKfycbxQTXgdujBLGFHlGheyOg65YbbgGOqnbr8W1MMnxK8Pqmy7UtUvABPF8E-5FcuXp5CwFA/exec";
     const ADMIN_PIN = "2107";
     let isAdminUnlocked = false;
+    let adminPin = "";
     let currentJornadaId = "";
     let lastMetaInfo = { name: "", date: "" };
 
@@ -457,6 +453,7 @@
         return;
       }
       isAdminUnlocked = true;
+      adminPin = pin;
       document.getElementById('adminLockBox').classList.add('hidden');
       document.getElementById('adminUnlockedBadge').classList.remove('hidden');
       document.getElementById('adminUnlockedBadge').classList.add('flex');
@@ -465,6 +462,7 @@
 
     function lockAdmin() {
       isAdminUnlocked = false;
+      adminPin = '';
       document.getElementById('adminPinInput').value = '';
       document.getElementById('adminLockBox').classList.remove('hidden');
       document.getElementById('adminUnlockedBadge').classList.add('hidden');
@@ -506,7 +504,7 @@
       const res = await fetch(CLOUD_SYNC_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({ ...payload, pin: adminPin })
       });
       return await res.json();
     }
@@ -527,9 +525,6 @@
 
         if (data.categoriaManual && typeof data.categoriaManual === 'object') {
           categoriaManual = data.categoriaManual;
-        }
-        if (data.formatoElegido && typeof data.formatoElegido === 'object') {
-          formatoElegido = data.formatoElegido;
         }
 
         if (data.jornada && Array.isArray(data.jornada.rows) && data.jornada.rows.length > 0) {
@@ -709,7 +704,7 @@
 
     function normalizeStr(str) {
       if (!str) return '';
-      return String(str).toLowerCase().replace(/\s+/g, ' ').trim();
+      return String(str).toLowerCase().replace(/º/g, '°').replace(/\s+/g, ' ').trim();
     }
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -720,17 +715,6 @@
     function kindDe(norm) {
       if (categoriaManual[norm]) return categoriaManual[norm];
       return SET_ROJOS.has(norm) ? 'red' : (SET_PRIORITARIOS.has(norm) ? 'prior' : 'other');
-    }
-
-    function cambiarCategoriaManual(idx, nuevaCat) {
-      const it = consolidadoActual[idx];
-      if (!it) return;
-      categoriaManual[it.key] = nuevaCat;
-      renderDashboard(lastRowsDashboard, true);
-      if (!document.getElementById('page3Container')?.classList.contains('hidden')) {
-        renderPriorityManager();
-      }
-      postToCloud({ action: 'save_ajustes', categoriaManual }).catch(() => {});
     }
 
     function getCatalogoProductos() {
@@ -756,6 +740,7 @@
     }
 
     function setCategoriaPorKey(key, nuevaCat) {
+      if (!isAdminUnlocked) { alert('Ingrese el PIN (Subir / PIN) para cambiar categorías.'); renderPriorityManager(); return; }
       categoriaManual[key] = nuevaCat;
       if (allCleanRows.length > 0) {
         filterByRoutes();
@@ -763,6 +748,8 @@
       renderPriorityManager();
       postToCloud({ action: 'save_ajustes', categoriaManual }).catch(() => {});
     }
+
+    const debouncedPrio = (() => { let t; return () => { clearTimeout(t); t = setTimeout(renderPriorityManager, 200); }; })();
 
     function renderPriorityManager() {
       const tbody = document.getElementById('priorityManagerBody');
@@ -833,6 +820,7 @@
       const dropdown = document.getElementById('routeDropdownList');
       if (searchBox && dropdown && !searchBox.contains(e.target) && !dropdown.contains(e.target)) {
         dropdown.classList.add('hidden');
+        updateRouteInputDisplay();
       }
 
       const auditSearchBox = document.getElementById('auditRouteSearchInput');
@@ -844,7 +832,7 @@
 
     const dropZone = document.getElementById('dropZone');
     dropZone.addEventListener('click', () => {
-      if (!isAdminUnlocked && allCleanRows.length > 0) {
+      if (!isAdminUnlocked) {
         alert('Ingrese el PIN para cargar o reemplazar una jornada.');
         return;
       }
@@ -855,7 +843,7 @@
     dropZone.addEventListener('drop', (e) => {
       e.preventDefault();
       dropZone.classList.remove('bg-brand-100/60');
-      if (!isAdminUnlocked && allCleanRows.length > 0) {
+      if (!isAdminUnlocked) {
         alert('Ingrese el PIN para cargar o reemplazar una jornada.');
         return;
       }
@@ -988,19 +976,13 @@
       if (pendingUMP && pendingTU) {
         try {
           const r = mergeUMPyTU(pendingUMP.matrix, pendingTU.matrix);
-          const ws = XLSX.utils.aoa_to_sheet(r.matrix);
-          const wbOut = XLSX.utils.book_new();
-          XLSX.utils.book_append_sheet(wbOut, ws, 'Data');
-          const bytes = XLSX.write(wbOut, { bookType: 'xlsx', type: 'array' });
-          const archivo = new File([bytes], 'UMP_con_TU.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-
           estado.push({ tipo: 'ok', texto: `UMP: <b>${esc(pendingUMP.name)}</b> · TU: <b>${esc(pendingTU.name)}</b>. Cruce listo: <b>${r.cruzadas}</b> de ${r.total} filas con TU.` });
           if (r.sinTU > 0) {
             const lista = r.docsSinTU.slice(0, 8).join(', ') + (r.docsSinTU.length > 8 ? '…' : '');
             estado.push({ tipo: 'warn', texto: `<b>${r.sinTU}</b> filas no se encontraron en el archivo TU y quedan como "Sin TU". Documentos: ${esc(lista)}` });
           }
           renderMergeStatus(estado);
-          await publishAndProcessBuffer(archivo.arrayBuffer(), pendingUMP.name, pendingTU.name);
+          await publishAndProcessBuffer(r.matrix, pendingUMP.name, pendingTU.name);
           pendingUMP = null;
           pendingTU = null;
           return;
@@ -1010,7 +992,7 @@
       } else if (pendingUMP && umpTieneTU(pendingUMP.matrix)) {
         estado.push({ tipo: 'ok', texto: `UMP: <b>${esc(pendingUMP.name)}</b> (ya trae la columna TU). Si subes también el archivo TU, se volverá a cruzar.` });
         renderMergeStatus(estado);
-        await publishAndProcessBuffer(pendingUMP.file.arrayBuffer(), pendingUMP.name, '');
+        await publishAndProcessBuffer(pendingUMP.matrix, pendingUMP.name, '');
         pendingUMP = null;
         return;
       } else if (pendingUMP) {
@@ -1043,9 +1025,8 @@
 
     async function publishAndProcessBuffer(bufferPromise, umpName, tuName) {
       try {
-        const buffer = await bufferPromise;
-        const workbook = XLSX.read(new Uint8Array(buffer), { type: 'array' });
-        const jsonData = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1 });
+        if (allCleanRows.length > 0 && !confirm('Ya hay una jornada activa. ¿Reemplazarla para todo el equipo?')) return;
+        const jsonData = await bufferPromise;
         processMatrix(jsonData);
         processAuditData(jsonData);
 
@@ -1194,7 +1175,7 @@
         if (!row || row.length === 0) continue;
 
         const rawTU = colIdx.ruta !== -1 && row[colIdx.ruta] ? String(row[colIdx.ruta]).trim() : '';
-        if (rawTU) currentTU = rawTU;
+        if (rawTU && rawTU !== currentTU) { currentTU = rawTU; currentGroup = 'A_PISO'; }
 
         let rowUMP = row[colIdx.ump] ? String(row[colIdx.ump]).trim() : '';
         let rowTote = '';
@@ -1218,7 +1199,7 @@
           }
         });
 
-        const tuToUse = currentTU || 'Sin TU';
+        const tuToUse = rawTU || 'Sin TU';
         if (rowPallet) currentGroup = rowPallet;
         else if (hasAPiso && !rowTote) currentGroup = 'A_PISO';
 
@@ -1318,6 +1299,7 @@
         e.preventDefault();
         const val = e.target.value.trim();
         if (!val) return;
+        formatoElegido = {};
         const exactMatch = availableRoutes.find(r => r.toLowerCase() === val.toLowerCase());
         if (exactMatch) {
           selectedRoutes = [exactMatch];
@@ -1333,6 +1315,7 @@
     }
 
     function onRouteCheckboxChange(route, isChecked) {
+      formatoElegido = {};
       if (isChecked) {
         if (!selectedRoutes.includes(route)) selectedRoutes.push(route);
       } else {
@@ -1343,6 +1326,7 @@
     }
 
     function selectAllRoutes(select) {
+      formatoElegido = {};
       selectedRoutes = select ? [...availableRoutes] : [];
       renderRouteOptions(availableRoutes);
       updateRouteInputDisplay();
@@ -1568,14 +1552,14 @@
               let itemCtd = it.ctd;
               const divDY = getDivisorDY(it.desc);
               if (divDY) itemCtd = it.ctd / divDY;
-              const key = normalizeStr(it.desc);
               const fmtSync = formatoUnificadoProducto(it.desc, it.formato);
+              const key = normalizeStr(it.desc) + '|' + fmtSync;
               if (!consolidatedMap[key]) consolidatedMap[key] = { desc: it.desc, ctd: 0, fmt: fmtSync };
               consolidatedMap[key].ctd += itemCtd;
             });
 
             const consolidatedItems = Object.values(consolidatedMap);
-            const subTotal = fmtNum(consolidatedItems.reduce((sum, item) => sum + item.ctd, 0));
+            const subTotal = consolidatedItems.length;
 
             const card = document.createElement('div');
             card.className = "bg-slate-50 rounded-xl p-3 border border-slate-200 text-xs space-y-2";
@@ -1700,7 +1684,7 @@
 
     function getReglaFormato(desc) {
       const norm = normalizeStr(desc);
-      if (kindDe(norm) !== 'prior') return null;
+      if (kindDe(norm) !== 'prior' || !SET_PRIORITARIOS.has(norm)) return null;
       return REGLAS_FORMATO.find(r => r.test(norm)) || null;
     }
     function getDivisorDY(desc) {
@@ -1708,22 +1692,20 @@
       return r && r.dy ? r.dy : null;
     }
     function opcionesFormato(regla) {
-      const pals = regla.pal.map(n => ({ t: 'PAL', n, label: regla.pal.length > 1 ? `DY (${n})` : 'DY' }));
+      const pals = regla.pal.map(n => ({ t: 'PAL', n, label: regla.pal.length > 1 ? `PAL ${n}` : 'PAL' }));
       return regla.dy ? [{ t: 'DY', label: 'DY' }, ...pals, { t: 'UN', label: 'UN' }]
                       : [{ t: 'UN', label: 'UN' }, ...pals];
     }
     function convertirCantidad(regla, op, unidades) {
       if (op.t === 'UN') return { texto: String(fmtNum(unidades)), fmt: 'UN' };
       if (op.t === 'DY') return { texto: String(fmtNum(unidades / regla.dy)), fmt: 'DY' };
-      if (regla.dy) {
-        const totalDY = fmtNum(unidades / regla.dy);
-        return { texto: String(totalDY), fmt: 'DY' };
-      }
-      let ent = Math.floor(unidades / op.n + 1e-9);
-      let resto = fmtNum(unidades - ent * op.n);
+      const base = regla.dy ? unidades / regla.dy : unidades;
+      const unit = regla.dy ? 'DY' : 'UN';
+      let ent = Math.floor(base / op.n + 1e-9);
+      let resto = fmtNum(base - ent * op.n);
       if (resto >= op.n) { ent += 1; resto = 0; }
       if (resto <= 0) resto = 0;
-      return { texto: resto > 0 ? `${ent} pallet y ${resto} UN` : `${ent} pallet`, fmt: op.label };
+      return { texto: resto > 0 ? `${ent} pallet y ${resto} ${unit}` : `${ent} pallet`, fmt: op.label };
     }
     function cambiarFormato(i) {
       const it = consolidadoActual[i];
@@ -1731,7 +1713,6 @@
       const n = opcionesFormato(it.regla).length;
       formatoElegido[it.key] = ((formatoElegido[it.key] || 0) + 1) % n;
       renderDashboard(lastRowsDashboard, true);
-      postToCloud({ action: 'save_ajustes', formatoElegido }).catch(() => {});
     }
     function fmtNum(n) { return Math.round(n * 100) / 100; }
 
@@ -1761,7 +1742,7 @@
       }
 
       const matchedEntries = auditToteIndex.get(code) || [];
-      const isDuplicate = auditedScans.some(s => s.code === code);
+      const isDuplicate = auditedScans.some(s => s.code === code && s.tuAuditada === currentAuditTU && s.status === 'VALIDO');
 
       let status = 'VALIDO';
       let assignedTU = '';
@@ -1796,7 +1777,9 @@
         assignedRoute: assignedTU || 'Desconocida',
         status,
         errorMsg,
-        time: now
+        time: now,
+        ts: new Date().toISOString(),
+        id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random()
       };
       auditedScans.unshift(scanRecord);
 
@@ -1823,24 +1806,26 @@
     }
 
     function clearAuditData() {
-      if (auditedScans.length > 0 && !isAdminUnlocked) {
-        const pin = prompt('Ingrese el PIN para reiniciar los escaneos compartidos:');
+      if (!isAdminUnlocked) {
+        const pin = prompt('Ingrese el PIN para reiniciar los escaneos de esta TU:');
         if (pin !== ADMIN_PIN) {
           alert('PIN incorrecto.');
           return;
         }
+        adminPin = pin;
       }
-      auditedScans = [];
+      auditedScans = currentAuditTU ? auditedScans.filter(s => s.tuAuditada !== currentAuditTU) : [];
       updateAuditUI();
       renderRouteStatusVisual();
       document.getElementById('auditScannerInput').focus();
-      postToCloud({ action: 'clear_scans', jornadaId: currentJornadaId }).catch(() => {});
+      postToCloud({ action: 'clear_scans', jornadaId: currentJornadaId, tu: currentAuditTU }).catch(() => {});
     }
 
     function updateAuditUI() {
-      const scannedCount = auditedScans.length;
-      const validCount = auditedScans.filter(s => s.status === 'VALIDO').length;
-      const errorCount = auditedScans.filter(s => s.status !== 'VALIDO').length;
+      const scansTU = auditedScans.filter(s => !currentAuditTU || s.tuAuditada === currentAuditTU);
+      const scannedCount = scansTU.length;
+      const validCount = scansTU.filter(s => s.status === 'VALIDO').length;
+      const errorCount = scannedCount - validCount;
 
       document.getElementById('statAuditScanned').textContent = scannedCount;
       document.getElementById('statAuditValid').textContent = `${validCount} Válidas`;
@@ -1856,7 +1841,7 @@
         return;
       }
 
-      auditedScans.forEach(item => {
+      scansTU.slice(0, 100).forEach(item => {
         const tr = document.createElement('tr');
         tr.className = "hover:bg-slate-50 transition";
 
@@ -1894,7 +1879,7 @@
       }
 
       const palletsMap = tuPalletTotesMap[currentAuditTU];
-      const successfullyScanned = new Set(auditedScans.filter(s => s.status === 'VALIDO').map(s => s.code));
+      const successfullyScanned = new Set(auditedScans.filter(s => s.status === 'VALIDO' && s.tuAuditada === currentAuditTU).map(s => s.code));
 
       let totalExpected = 0;
       let totalChecked = 0;
@@ -2137,7 +2122,9 @@
       capCopiar(c, 'resumen_consolidado');
     }
 
-    syncFromCloud(false);
+    syncFromCloud(false).finally(() => {
+      if (!allCleanRows.length) document.getElementById('uploadSectionCard').classList.remove('hidden');
+    });
   </script>
 </body>
 </html>
