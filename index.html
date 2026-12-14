@@ -524,7 +524,11 @@
         }
 
         if (data.categoriaManual && typeof data.categoriaManual === 'object') {
-          categoriaManual = data.categoriaManual;
+          const local = cargarCategoriasLocal();
+          categoriaManual = { ...data.categoriaManual, ...local };
+          guardarCategoriasLocal();
+          const faltantes = Object.keys(local).some(k => data.categoriaManual[k] !== local[k]);
+          if (faltantes) postToCloud({ action: 'save_ajustes', categoriaManual }).catch(() => {});
         }
 
         if (data.jornada && Array.isArray(data.jornada.rows) && data.jornada.rows.length > 0) {
@@ -634,7 +638,14 @@
     let auditToteIndex = new Map();
 
     let formatoElegido = {};
-    let categoriaManual = {};
+    const CAT_LS_KEY = 'categoriaManual_v1';
+    function cargarCategoriasLocal() {
+      try { return JSON.parse(localStorage.getItem(CAT_LS_KEY)) || {}; } catch (e) { return {}; }
+    }
+    function guardarCategoriasLocal() {
+      try { localStorage.setItem(CAT_LS_KEY, JSON.stringify(categoriaManual)); } catch (e) {}
+    }
+    let categoriaManual = cargarCategoriasLocal();
     let hudFormatoPorProducto = {};
     let consolidadoActual = [];
     let lastRowsDashboard = [];
@@ -742,6 +753,7 @@
     function setCategoriaPorKey(key, nuevaCat) {
       if (!isAdminUnlocked) { alert('Ingrese el PIN (Subir / PIN) para cambiar categorías.'); renderPriorityManager(); return; }
       categoriaManual[key] = nuevaCat;
+      guardarCategoriasLocal();
       if (allCleanRows.length > 0) {
         filterByRoutes();
       }
