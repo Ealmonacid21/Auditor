@@ -1121,7 +1121,7 @@
         const rawFormato = row[colIdx.formato] ? String(row[colIdx.formato]).trim() : '';
         const rawRuta = colIdx.ruta !== -1 && row[colIdx.ruta] ? String(row[colIdx.ruta]).trim() : 'Sin TU';
 
-        if (!(rawUMP.startsWith('3') || esHUD(rawUMP) || /^1\d{13}$/.test(rawUMP))) continue;
+        if (!(rawUMP.startsWith('3') || esHUD(rawUMP))) continue;
 
         let descVal = rawDesc;
         if (/^\d+$/.test(descVal)) {
