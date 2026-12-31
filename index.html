@@ -493,7 +493,8 @@
       Object.keys(rawObj || {}).forEach(tu => {
         out[tu] = {};
         Object.keys(rawObj[tu] || {}).forEach(pal => {
-          out[tu][pal] = new Set(Array.isArray(rawObj[tu][pal]) ? rawObj[tu][pal] : []);
+          const totes = (Array.isArray(rawObj[tu][pal]) ? rawObj[tu][pal] : []).filter(t => !esUmpPickeo(t));
+          if (totes.length) out[tu][pal] = new Set(totes);
         });
       });
       return out;
