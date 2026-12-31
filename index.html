@@ -493,8 +493,7 @@
       Object.keys(rawObj || {}).forEach(tu => {
         out[tu] = {};
         Object.keys(rawObj[tu] || {}).forEach(pal => {
-          const totes = (Array.isArray(rawObj[tu][pal]) ? rawObj[tu][pal] : []).filter(t => !esUmpPickeo(t));
-          if (totes.length) out[tu][pal] = new Set(totes);
+          out[tu][pal] = new Set(Array.isArray(rawObj[tu][pal]) ? rawObj[tu][pal] : []);
         });
       });
       return out;
@@ -1116,16 +1115,13 @@
         const row = matrix[i];
         if (!row || row.length === 0) continue;
 
-        let rawUMP = row[colIdx.ump] ? String(row[colIdx.ump]).trim() : '';
-        // UMP de pickeo (1000...): se reconoce aunque venga solo en otra columna
-        const umpPickeo = row.find(esUmpPickeo);
-        if (umpPickeo !== undefined && !rawUMP.startsWith('3')) rawUMP = String(umpPickeo).trim();
+        const rawUMP = row[colIdx.ump] ? String(row[colIdx.ump]).trim() : '';
         const rawDesc = row[colIdx.desc] ? String(row[colIdx.desc]).trim() : '';
         const rawCtd = row[colIdx.ctd] ? parseFloat(String(row[colIdx.ctd]).replace(',', '.')) : 0;
         const rawFormato = row[colIdx.formato] ? String(row[colIdx.formato]).trim() : '';
         const rawRuta = colIdx.ruta !== -1 && row[colIdx.ruta] ? String(row[colIdx.ruta]).trim() : 'Sin TU';
 
-        if (!(rawUMP.startsWith('3') || esHUD(rawUMP) || esUmpPickeo(rawUMP))) continue;
+        if (!(rawUMP.startsWith('3') || esHUD(rawUMP))) continue;
 
         let descVal = rawDesc;
         if (/^\d+$/.test(descVal)) {
@@ -1203,7 +1199,7 @@
             const val = String(cell).trim();
             const lowerVal = val.toLowerCase();
             if (colIdx.ruta !== -1 && cellIdx === colIdx.ruta) return;
-            if (val.startsWith('100') && val.length >= 8 && !esUmpPickeo(val) && !rowTote && val !== currentTU && val !== rawTU) {
+            if (val.startsWith('100') && val.length >= 8 && !rowTote && val !== currentTU && val !== rawTU) {
               rowTote = val;
             }
             if (val.startsWith('12') && val.length > 5 && !rowPallet) {
@@ -1219,7 +1215,7 @@
         if (rowPallet) currentGroup = rowPallet;
         else if (hasAPiso && !rowTote) currentGroup = 'A_PISO';
 
-        const isUMPValidTote = rowUMP.startsWith('100') && !esUmpPickeo(rowUMP) && rowUMP !== currentTU && rowUMP !== rawTU && (colIdx.ump === -1 || colIdx.ump !== colIdx.ruta);
+        const isUMPValidTote = rowUMP.startsWith('100') && rowUMP !== currentTU && rowUMP !== rawTU && (colIdx.ump === -1 || colIdx.ump !== colIdx.ruta);
 
         if (rowTote || isUMPValidTote) {
           const toteVal = rowTote || rowUMP;
@@ -1466,7 +1462,6 @@
       return { texto: String(fmtNum(unidades)), fmt };
     }
 
-    function esUmpPickeo(ump) { return /^0*1\d{11,}$/.test(String(ump ?? '').trim()); }
     function esHUD(ump) { return /^\d{9}$/.test(String(ump).trim()); }
 
     function sincronizarMapaHUD(hudRows) {
